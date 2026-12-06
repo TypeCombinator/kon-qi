@@ -55,6 +55,17 @@ consteval std::string_view member_name() noexcept {
     std::size_t offset = name.rfind("::") + 2;
     return {name.data() + offset, name.size() - offset};
 }
+
+
+template <auto M>
+struct member_pointer_access;
+
+template <typename T, typename MT, MT T::*M>
+struct member_pointer_access<M> {
+    using container_type = T;
+    using member_type = MT;
+};
+
 } // namespace qi
 } // namespace kon
 #endif // member.hpp

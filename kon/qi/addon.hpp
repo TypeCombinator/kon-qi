@@ -8,6 +8,8 @@
 #include <kon/qi/pack.hpp>
 
 #if defined(KON_QI_ENABLE_INLINE_ADDON)
+    #define KON_QI_UNPAREN(...) __VA_ARGS__
+
     // Inline addon for the struct member.
     #if _MSC_VER && not defined(__clang__)
 namespace kon {
@@ -34,6 +36,13 @@ struct value_identity {
                 kon::qi::addon_tag<static_cast<const void *>(&(CODECL<AHT>._m_))>)
     #endif
 
+    // Inline addon for the class member.
+    #define KON_QI_IADDON_CMI(_m_, _init_, ...)                                                    \
+        _m_ KON_QI_UNPAREN _init_;                                                                 \
+        static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<&addon_host_type::_m_>);
+
+    #define KON_QI_IADDON_CM(_m_, ...) KON_QI_IADDON_CMI(_m_, (), __VA_ARGS__)
+
     #define KON_QI_IADDON_INIT()                                                                   \
         template <typename AHT>                                                                    \
         static kon::qi::value_pack<> of_impl(auto);                                                \
@@ -41,6 +50,7 @@ struct value_identity {
         using of = decltype(of_impl<addon_host_type>(AddonTag{}))
 #endif
 
+// For struct member.
 #if _MSC_VER && not defined(__clang__)
     #define KON_QI_ADDON_M(_m_, ...)                                                               \
         static constexpr auto __mptr_##_m_ = &CODECL<addon_host_type>._m_;                         \
@@ -52,6 +62,11 @@ struct value_identity {
             kon::qi::addon_tag<static_cast<const void *>(&(CODECL<addon_host_type>._m_))>)
 #endif
 
+// For class member.
+#define KON_QI_ADDON_CM(_m_, ...)                                                                  \
+    static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<&addon_host_type::_m_>)
+
+// For enum value.
 #define KON_QI_ADDON_E(_e_, ...)                                                                   \
     static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<addon_host_type::_e_>)
 

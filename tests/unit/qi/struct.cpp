@@ -125,4 +125,14 @@ TEST_CASE("struct basic", "[struct]") {
             REQUIRE(s_foo3_minfo::member_get<I>(obj) == 0.1);
         }
     });
+
+    s_foo3_minfo::foreach(obj, []<std::size_t I>(auto &&m) {
+        if constexpr (I == 0) {
+            REQUIRE(m == 0x321);
+        } else if constexpr (I == 1) {
+            REQUIRE(m == 'y');
+        } else {
+            REQUIRE(m == 0.1);
+        }
+    });
 }

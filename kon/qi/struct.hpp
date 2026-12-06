@@ -149,7 +149,7 @@ consteval struct_member_offsets<N> make_struct_member_offsets() noexcept {
 }
 
 template <std::size_t N>
-struct maddr_array {
+struct struct_member_addresses {
     const void* m_data[N + 1];
 };
 
@@ -202,7 +202,7 @@ struct reflect_s {
     // Member addresses.
     static constexpr auto sm_maddrs =
         detail::mvisit(size_constant<sm_size>{}, CODECL<T>, [](auto&&... args) {
-            return maddr_array<sm_size>{&args..., nullptr};
+            return struct_member_addresses<sm_size>{&args..., nullptr};
         });
 
     // Member names.
@@ -246,9 +246,17 @@ struct reflect_s {
     using member_type = std::remove_cvref_t<decltype(member_get<I>(std::declval<T>()))>;
 
     static void foreach(auto&& fun) {
-        [&]<std::size_t... Is>(index_sequence<Is...>) {
+        [&fun]<std::size_t... Is>(index_sequence<Is...>) {
             (KON_QI_FFWD1(fun).template operator()<Is>(), ...);
         }(make_index_sequence<sm_size>{});
+    }
+
+    static void foreach(auto&& obj, auto&& fun) {
+        [&fun]<std::size_t... Is>(index_sequence<Is...>, auto&& o) {
+            detail::mvisit(size_constant<sm_size>{}, KON_QI_FFWD1(o), [&fun](auto&&... args) {
+                (KON_QI_FFWD1(fun).template operator()<Is>(KON_QI_FFWD1(args)), ...);
+            });
+        }(make_index_sequence<sm_size>{}, KON_QI_FFWD1(obj));
     }
 
     template <std::size_t I>

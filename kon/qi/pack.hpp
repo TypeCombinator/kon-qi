@@ -79,8 +79,8 @@ struct value_pack {
         return value_pack_element<I>(Vs...);
     }
 
-    static constexpr auto visit(auto&& fun) noexcept {
-        return static_cast<decltype(fun)&&>(fun).template operator()<Vs...>();
+    static constexpr auto visit(auto&& fun, auto&&... args) noexcept {
+        return static_cast<decltype(fun)&&>(fun).template operator()<Vs...>(KON_QI_FFWD1(args)...);
     }
 };
 } // namespace qi
