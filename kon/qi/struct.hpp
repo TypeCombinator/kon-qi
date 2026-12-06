@@ -200,10 +200,10 @@ struct reflect_s {
     static constexpr std::size_t sm_size = member_count_select();
 
     // Member addresses.
-    static constexpr auto sm_maddrs =
-        detail::mvisit(size_constant<sm_size>{}, CODECL<T>, [](auto&&... args) {
-            return struct_member_addresses<sm_size>{&args..., nullptr};
-        });
+    static constexpr struct_member_addresses<sm_size> sm_maddrs = detail::mvisit(
+        size_constant<sm_size>{},
+        CODECL<T>,
+        [](auto&&... args) -> struct_member_addresses<sm_size> { return {&args..., nullptr}; });
 
     // Member names.
     static constexpr struct_member_names<sm_size> sm_mnames =

@@ -115,7 +115,7 @@ struct reflect_c {
     using member_type = member_pointer_access<sm_mptrs.template get<I>()>::member_type;
 
     static constexpr void foreach(auto&& obj, auto&& fun) {
-        [&fun]<std::size_t... Is>(index_sequence<Is...>, auto&& obj1) {
+        [&fun]<std::size_t... Is>(index_sequence<Is...>, auto&& obj1) -> void {
             sm_mptrs.visit(
                 [&fun]<auto... Ms>(auto&&... args) {
                     auto&& obj2 = [](auto&& first, auto&&... rest) -> decltype(auto) {

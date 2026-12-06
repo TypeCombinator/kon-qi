@@ -79,10 +79,46 @@ struct value_pack {
         return value_pack_element<I>(Vs...);
     }
 
-    static constexpr auto visit(auto&& fun, auto&&... args) noexcept {
+    static constexpr decltype(auto) visit(auto&& fun, auto&&... args) noexcept {
         return static_cast<decltype(fun)&&>(fun).template operator()<Vs...>(KON_QI_FFWD1(args)...);
     }
 };
+
+#if 1
+template <std::size_t I, typename T>
+struct type_element {
+    using type = T;
+    static inline constexpr type_element get(size_constant<I>) noexcept;
+};
+
+template <typename...>
+struct type_pack_element_impl { };
+
+template <std::size_t... Is, typename... Ts>
+struct type_pack_element_impl<index_sequence<Is...>, Ts...> : public type_element<Is, Ts>... {
+    using type_element<Is, Ts>::get...;
+
+    template <std::size_t I>
+    using element_t = typename decltype(get(size_constant<I>{}))::type;
+};
+
+    #if __has_builtin(__type_pack_element)
+
+template <std::size_t I, typename... Ts>
+using type_pack_element = __type_pack_element<I, Ts...>;
+
+    #else
+
+template <std::size_t I, typename... Ts>
+using type_pack_element =
+    type_pack_element_impl<make_index_sequence<sizeof...(Ts)>, Ts...>::template element_t<I>;
+
+    #endif
+
+template <typename... Ts>
+using type_pack = type_pack_element_impl<make_index_sequence<sizeof...(Ts)>, Ts...>;
+#endif
+
 } // namespace qi
 } // namespace kon
 #endif // pack.hpp
