@@ -22,21 +22,26 @@ struct value_identity {
 } // namespace qi
 } // namespace kon
 
-        #define KON_QI_IADDON_M(_m_, ...)                                                          \
-            _m_;                                                                                   \
+        #define KON_QI_IADDON_MI(_m_, _init_, ...)                                                 \
+            _m_ KON_QI_UNPAREN _init_;                                                             \
             template <typename AHT>                                                                \
             static kon::qi::value_pack<__VA_ARGS__> of_impl(                                       \
                 kon::qi::addon_tag<static_cast<const void *>(                                      \
                     kon::qi::value_identity<&(CODECL<AHT>._m_)>::value)>)
     #else
-        #define KON_QI_IADDON_M(_m_, ...)                                                          \
-            _m_;                                                                                   \
+        #define KON_QI_IADDON_MI(_m_, _init_, ...)                                                 \
+            _m_ KON_QI_UNPAREN _init_;                                                             \
             template <typename AHT>                                                                \
             static kon::qi::value_pack<__VA_ARGS__> of_impl(                                       \
                 kon::qi::addon_tag<static_cast<const void *>(&(CODECL<AHT>._m_))>)
     #endif
 
+    // Like KON_QI_IADDON_MI, but without a default member initializer.
+    #define KON_QI_IADDON_M(_m_, ...) KON_QI_IADDON_MI(_m_, (), __VA_ARGS__)
+
     // Inline addon for the class member.
+    // _init_ is the default member initializer (e.g. ({})) unparenthesized by
+    // KON_QI_UNPAREN. Use KON_QI_IADDON_CM to declare a member without one.
     #define KON_QI_IADDON_CMI(_m_, _init_, ...)                                                    \
         _m_ KON_QI_UNPAREN _init_;                                                                 \
         static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<&addon_host_type::_m_>);

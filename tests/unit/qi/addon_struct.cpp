@@ -14,7 +14,7 @@ struct foo {
 
     int KON_QI_IADDON_M(a, 100, nullptr);
     double KON_QI_IADDON_M(b, V);
-    const char KON_QI_IADDON_M(c);
+    const char KON_QI_IADDON_MI(c, ({'a'}));
     short d;
 
     KON_QI_IADDON_INIT();
@@ -26,7 +26,7 @@ template <char V>
 struct foo {
     int a;
     double b;
-    const char c;
+    const char c{'a'};
     short d;
 
     template <typename addon_host_type = foo>
@@ -66,7 +66,7 @@ consteval bool test_struct_foo_addon() noexcept {
 
     using foo_d_addon = addon::template of<typename minfo::template addon_tag_t<3>>;
     static_assert(foo_c_addon::size() == 0);
-    return true;
+    return T{}.c == 'a';
 }
 
 static_assert(test_struct_foo_addon<foo<'X'>, 'X'>());
@@ -76,7 +76,7 @@ template <char V>
 struct foo_ext {
     int a;
     double b;
-    const char c;
+    const char c{'a'};
     short d;
 };
 } // namespace kq_addon_struct_test
