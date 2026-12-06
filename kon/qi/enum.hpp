@@ -1,4 +1,4 @@
-/// Copyright (c) 2026 TypeCombinator <typecombinator@foxmail.com>
+// Copyright (c) 2026 TypeCombinator <typecombinator@foxmail.com>
 //
 // Distributed under the Boost Software License, Version 1.0. (See accompanying file LICENSE_1_0.txt
 // or copy at http://www.boost.org/LICENSE_1_0.txt)
@@ -77,7 +77,11 @@ struct enum_information_maker {
         std::size_t size = enum_info.m_size;
         for (std::size_t i{}; i < space; i++) {
             std::string_view name = pnames[i];
-            if (!name.starts_with('(')) {
+            if (!name.starts_with('(')
+#if defined(__clang__)
+                || name.starts_with("(anonymous ")
+#endif
+            ) {
                 if (size == 0) {
                     prefix = pretty_name_prefix(name);
                 }
