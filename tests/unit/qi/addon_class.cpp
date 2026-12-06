@@ -26,13 +26,13 @@ struct foo {
     short d{};
    public:
     KON_QI_ADDON_INIT();
-    static constexpr auto member_pointers = kon::qi::value_pack<
+    using member_pointers = kon::qi::value_pack<
         &foo::a,
         &foo::b,
         &foo::c,
         &foo::d
         //
-        >{};
+        >;
 };
 } // namespace
 
@@ -56,13 +56,13 @@ struct foo {
 
     short d{};
    public:
-    static constexpr auto member_pointers = kon::qi::value_pack<
+    using member_pointers = kon::qi::value_pack<
         &foo::a,
         &foo::b,
         &foo::c,
         &foo::d
         //
-        >{};
+        >;
 
     template <typename addon_host_type = foo>
     struct addon_register {
@@ -123,13 +123,13 @@ struct foo_ext {
    public:
     friend struct kon::qi::addon_register<foo_ext>;
 
-    static constexpr auto member_pointers = kon::qi::value_pack<
+    using member_pointers = kon::qi::value_pack<
         &foo_ext::a,
         &foo_ext::b,
         &foo_ext::c,
         &foo_ext::d
         //
-        >{};
+        >;
 };
 } // namespace
 

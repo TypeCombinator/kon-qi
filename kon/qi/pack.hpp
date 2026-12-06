@@ -84,39 +84,61 @@ struct value_pack {
     }
 };
 
-#if 1
+#if __has_builtin(__type_pack_element)
+
+template <typename... Ts>
+struct type_pack_element_impl {
+    template <std::size_t I>
+    using element_t = __type_pack_element<I, Ts...>;
+
+#else
+
 template <std::size_t I, typename T>
 struct type_element {
     using type = T;
-    static inline constexpr type_element get(size_constant<I>) noexcept;
+    static type_element get(size_constant<I>) noexcept;
 };
 
-template <typename...>
+template <typename... Ts>
 struct type_pack_element_impl { };
 
 template <std::size_t... Is, typename... Ts>
 struct type_pack_element_impl<index_sequence<Is...>, Ts...> : public type_element<Is, Ts>... {
     using type_element<Is, Ts>::get...;
 
+    // Declares a get overload that is never selected. When Ts... is empty the
+    // using-declaration above introduces no get member, so this fallback keeps
+    // the name get declared and lets overload resolution fail cleanly instead
+    // of producing a hard "no member named get" error.
+    static void get(size_constant<~std::size_t{}>) noexcept;
+
     template <std::size_t I>
     using element_t = typename decltype(get(size_constant<I>{}))::type;
+
+#endif
+
+    static constexpr decltype(auto) visit(auto&& fun, auto&&... args) noexcept {
+        return static_cast<decltype(fun)&&>(fun).template operator()<Ts...>(KON_QI_FFWD1(args)...);
+    }
 };
 
-    #if __has_builtin(__type_pack_element)
+#if __has_builtin(__type_pack_element)
 
 template <std::size_t I, typename... Ts>
 using type_pack_element = __type_pack_element<I, Ts...>;
 
-    #else
+template <typename... Ts>
+using type_pack = type_pack_element_impl<Ts...>;
+
+#else
 
 template <std::size_t I, typename... Ts>
 using type_pack_element =
     type_pack_element_impl<make_index_sequence<sizeof...(Ts)>, Ts...>::template element_t<I>;
 
-    #endif
-
 template <typename... Ts>
 using type_pack = type_pack_element_impl<make_index_sequence<sizeof...(Ts)>, Ts...>;
+
 #endif
 
 } // namespace qi

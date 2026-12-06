@@ -14,10 +14,16 @@ namespace qi {
 
 
 template <typename T>
-concept have_internal_member_pointers = requires() { T::member_pointers; };
+concept have_internal_member_pointers = requires() { typename T::member_pointers; };
 
 template <typename T>
-concept has_external_member_pointers = requires() { addon_register<T>::member_pointers; };
+concept have_external_member_pointers = requires() { typename addon_register<T>::member_pointers; };
+
+template <typename T>
+concept have_internal_parent_types = requires() { typename T::parent_types; };
+
+template <typename T>
+concept have_external_parent_types = requires() { typename addon_register<T>::parent_types; };
 
 template <std::size_t N>
 struct class_member_names {
@@ -66,9 +72,9 @@ struct reflect_c {
 
     static constexpr auto sm_mptrs = []() {
         if constexpr (have_internal_member_pointers<T>) {
-            return T::member_pointers;
+            return typename T::member_pointers{};
         } else {
-            return addon_register<T>::member_pointers;
+            return typename addon_register<T>::member_pointers{};
         }
     }();
 
@@ -77,6 +83,26 @@ struct reflect_c {
     static consteval std::size_t size() noexcept {
         return sm_size;
     }
+
+    // Direct base classes of T, consumed by for_each_deeply.
+    //
+    // Limitation: the internal parent_types alias is found by ordinary name
+    // lookup, so it may be inherited from a base class. A class that forgets
+    // to declare its own alias then silently reports its grandparent list as
+    // parents, and for_each_deeply skips the intermediate class entirely.
+    // Every class in an inheritance hierarchy must declare its own
+    // parent_types, even if it is empty. External registration through
+    // addon_register<T> is unaffected because addon_register<T> never
+    // inherits from another addon_register.
+    static constexpr auto sm_parents = []() {
+        if constexpr (have_internal_parent_types<T>) {
+            return typename T::parent_types{};
+        } else if constexpr (have_external_parent_types<T>) {
+            return typename addon_register<T>::parent_types{};
+        } else {
+            return type_pack<>{};
+        }
+    }();
 
     // Member names.
     static constexpr class_member_names<sm_size> sm_mnames = sm_mptrs.visit([]<auto... Ms>() {
@@ -97,6 +123,17 @@ struct reflect_c {
         return sm_mnames.m_data[I];
     }
 
+    static constexpr std::size_t member_index(std::string_view name) noexcept {
+        const std::string_view* names = sm_mnames.m_data;
+        constexpr std::size_t size = sm_size;
+        for (std::size_t i{}; i < size; i++) {
+            if (names[i] == name) {
+                return i;
+            }
+        }
+        return std::string_view::npos;
+    }
+
     template <std::size_t I>
     static consteval std::size_t member_offset() noexcept {
         return sm_moffsets.m_data[I];
@@ -114,18 +151,27 @@ struct reflect_c {
     template <std::size_t I>
     using member_type = member_pointer_access<sm_mptrs.template get<I>()>::member_type;
 
-    static constexpr void foreach(auto&& obj, auto&& fun) {
+    static constexpr void for_each(auto&& obj, auto&& fun) {
         [&fun]<std::size_t... Is>(index_sequence<Is...>, auto&& obj1) -> void {
             sm_mptrs.visit(
-                [&fun]<auto... Ms>(auto&&... args) {
-                    auto&& obj2 = [](auto&& first, auto&&... rest) -> decltype(auto) {
-                        return KON_QI_FFWD1(first);
-                    }(KON_QI_FFWD1(args)...);
-
-                    (KON_QI_FFWD1(fun).template operator()<Is>(KON_QI_FFWD1(obj2).*Ms), ...);
+                [&fun]<auto... Ms>(auto&& obj2) {
+                    (KON_QI_FFWD1(fun).template operator()<T, Is>(KON_QI_FFWD1(obj2).*Ms), ...);
                 },
                 KON_QI_FFWD1(obj1));
         }(make_index_sequence<sm_size>{}, KON_QI_FFWD1(obj));
+    }
+
+    // Visits the members of T and, recursively, the members of every base class
+    // listed in parent_types. Diamond inheritance is not supported: a base class
+    // reachable through more than one path would be visited once per path, and
+    // its members would be reported multiple times.
+    static constexpr void for_each_deeply(auto&& obj, auto&& fun) {
+        for_each(KON_QI_FFWD1(obj), KON_QI_FFWD1(fun));
+        sm_parents.visit(
+            [&fun]<typename... Ts>(auto&& obj1) {
+                (reflect_c<Ts>::for_each_deeply(KON_QI_FFWD1(obj1), fun), ...);
+            },
+            KON_QI_FFWD1(obj));
     }
 
     template <std::size_t I>

@@ -13,6 +13,8 @@
 
 - **Annotations**: Attach arbitrary compile-time metadata to enum and struct, just like C++26.
 - **Enum reflection with multi-range scanning**: Declare any number of disjoint value ranges to scan, so sparse enums cost almost no extra compile time.
+- **Class reflection with inheritance**: Reflect non-aggregate classes, including private members, and traverse base-class members through declared parent types.
+- **Function signature traits**: Extract return type, argument pack, and cv/ref/noexcept qualifiers from any function type.
 - **Optimized aggregate member count scanning**: Use _binary search_ for scanning, and support scanning within a specified range.
 - **Near-zero dependencies**: Only depends on the standard library's `<string_view>`, no `<array>`, no `<tuple>`!
 - **Support multiple compilers**: Tested on GCC, Clang, MSVC, and Clang-CL.
@@ -74,6 +76,88 @@ static_assert(minfo::member_offset<0>() == 0);
 static_assert(minfo::member_offset<1>() == 8);
 static_assert(minfo::member_offset<2>() == 16);
 ```
+
+#### Class
+
+Unlike struct reflection, class reflection is driven by an explicit list of member pointers, so it supports non-aggregate types, including classes with private members. The list only covers the class's own members; base classes are declared separately with `parent_types`.
+
+```c++
+#include <kon/qi/class.hpp>
+
+struct animal {
+    constexpr animal(int p_legs, double p_weight) noexcept
+        : legs{p_legs}
+        , weight{p_weight} {
+    }
+
+    int legs;
+
+   private:
+    double weight;
+
+   public:
+    // member_pointers lists the members of this class only,
+    // and may name private members.
+    using member_pointers = kon::qi::value_pack<&animal::legs, &animal::weight>;
+};
+
+struct dog : animal {
+    constexpr dog(int p_legs, double p_animal_weight, double p_dog_weight) noexcept
+        : animal{p_legs, p_animal_weight}
+        , weight{p_dog_weight} {
+    }
+
+    // Shadows animal::weight; the T template parameter of the for_each
+    // callback tells the two members apart.
+    double weight;
+
+   public:
+    using member_pointers = kon::qi::value_pack<&dog::weight>;
+
+    // Direct base classes, consumed by for_each_deeply.
+    using parent_types = kon::qi::type_pack<animal>;
+};
+
+using animal_minfo = kon::qi::reflect_c<animal>;
+using dog_minfo = kon::qi::reflect_c<dog>;
+
+// size() counts the class's own members only; base members are not included.
+static_assert(animal_minfo::size() == 2);
+static_assert(dog_minfo::size() == 1);
+
+static_assert(animal_minfo::member_name<0>() == std::string_view{"legs"});
+static_assert(dog_minfo::member_index("weight") == 0);
+// Base members are not searched.
+static_assert(dog_minfo::member_index("legs") == std::string_view::npos);
+
+// Offsets are computed within the complete derived object.
+static_assert(animal_minfo::member_offset<1>() == 8);
+static_assert(dog_minfo::member_offset<0>() == 16);
+
+// member_get applies the member pointer, so base reflection accepts a derived
+// object through the usual derived-to-base conversion.
+constexpr dog rex{4, 12.5, 20.5};
+static_assert(animal_minfo::member_get<0>(rex) == 4);
+static_assert(dog_minfo::member_get<0>(rex) == 20.5);
+
+// for_each visits the class's own members only. The T template parameter of
+// the callback identifies the class that declared the member.
+dog_minfo::for_each(rex, []<typename T, std::size_t I>(auto&& m) {
+    static_assert(std::is_same_v<T, dog>);
+});
+
+// for_each_deeply also visits the members of every class in parent_types,
+// recursively. T tells the shadowing dog::weight and animal::weight apart.
+dog_minfo::for_each_deeply(rex, []<typename T, std::size_t I>(auto&& m) {
+    if constexpr (std::is_same_v<T, dog>) {
+        // m is dog::weight
+    } else {
+        static_assert(std::is_same_v<T, animal>);
+    }
+});
+```
+
+> Diamond inheritance is not supported: a base class reachable through more than one path would be visited once per path. Every class in an inheritance hierarchy must declare its own `parent_types`, even if it is empty, because the alias would otherwise be inherited from a base class.
 
 ### Annotation
 
@@ -316,6 +400,8 @@ static_assert(minfo::size() == 3);
 - An instantiated `addon_register` must be constructible at compile time.
 - Whenever annotations are used, `addon_host_type` must be declared.
 - Declared ranges are unified as closed intervals.
+- Every class in an inheritance hierarchy must declare its own `parent_types`, even if it is empty; otherwise the alias is inherited from a base class and `for_each_deeply` silently skips intermediate classes.
+- Class reflection does not support diamond inheritance.
 
 ### Others
 
@@ -337,6 +423,25 @@ static_assert(kon::qi::member_name<&foo::c>() == std::string_view{"c"});
 static_assert(kon::qi::offset_of(&foo::a) == 0);
 static_assert(kon::qi::offset_of(&foo::b) == 4);
 static_assert(kon::qi::offset_of(&foo::c) == 8);
+```
+
+#### Function signature
+
+```c++
+#include <kon/qi/function.hpp>
+
+using minfo = kon::qi::reflect_f<int (foo::*)(double, char) const noexcept>;
+
+static_assert(std::is_same_v<minfo::ret, int>);
+static_assert(std::is_same_v<minfo::fun, int(double, char)>);
+static_assert(std::is_same_v<minfo::args, kon::qi::type_pack<double, char>>);
+static_assert(minfo::argn == 2);
+static_assert(minfo::attrs == (kon::qi::fun_attr_const | kon::qi::fun_attr_noexcept));
+
+// Free functions, function pointers, member function pointers, lambdas and
+// functors all satisfy the concept.
+static_assert(kon::qi::is_function_v<int (foo::*)(double, char) const noexcept>);
+static_assert(kon::qi::is_function_v<decltype([](int, char) { return 0.0; })>);
 ```
 
 ## How to build

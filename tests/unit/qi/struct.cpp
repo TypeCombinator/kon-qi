@@ -54,6 +54,13 @@ static_assert(s_foo3_minfo::member_name<0>() == std::string_view{"a"});
 static_assert(s_foo3_minfo::member_name<1>() == std::string_view{"b"});
 static_assert(s_foo3_minfo::member_name<2>() == std::string_view{"c"});
 
+static_assert(s_foo3_minfo::member_index("a") == 0);
+static_assert(s_foo3_minfo::member_index("b") == 1);
+static_assert(s_foo3_minfo::member_index("c") == 2);
+static_assert(s_foo3_minfo::member_index("d") == std::string_view::npos);
+static_assert(s_foo3_minfo::member_index("") == std::string_view::npos);
+static_assert(s_foo0_minfo::member_index("a") == std::string_view::npos);
+
 static_assert(s_foo3_minfo::member_offset<0>() == kon::qi::offset_of(&s_foo3::a));
 static_assert(s_foo3_minfo::member_offset<1>() == kon::qi::offset_of(&s_foo3::b));
 static_assert(s_foo3_minfo::member_offset<2>() == kon::qi::offset_of(&s_foo3::c));
@@ -116,7 +123,7 @@ TEST_CASE("struct basic", "[struct]") {
     REQUIRE(s_foo3_minfo::member_get<1>(obj) == 'y');
     REQUIRE(s_foo3_minfo::member_get<2>(obj) == 0.1);
 
-    s_foo3_minfo::foreach([&]<std::size_t I>() {
+    s_foo3_minfo::for_each([&]<std::size_t I>() {
         if constexpr (I == 0) {
             REQUIRE(s_foo3_minfo::member_get<I>(obj) == 0x321);
         } else if constexpr (I == 1) {
@@ -126,7 +133,7 @@ TEST_CASE("struct basic", "[struct]") {
         }
     });
 
-    s_foo3_minfo::foreach(obj, []<std::size_t I>(auto &&m) {
+    s_foo3_minfo::for_each(obj, []<std::size_t I>(auto &&m) {
         if constexpr (I == 0) {
             REQUIRE(m == 0x321);
         } else if constexpr (I == 1) {

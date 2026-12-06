@@ -228,6 +228,17 @@ struct reflect_s {
         return sm_mnames.m_data[I];
     }
 
+    static constexpr std::size_t member_index(std::string_view name) noexcept {
+        const std::string_view* names = sm_mnames.m_data;
+        constexpr std::size_t size = sm_size;
+        for (std::size_t i{}; i < size; i++) {
+            if (names[i] == name) {
+                return i;
+            }
+        }
+        return std::string_view::npos;
+    }
+
     template <std::size_t I>
     static consteval std::size_t member_offset() noexcept {
         return sm_moffsets.m_data[I];
@@ -245,13 +256,13 @@ struct reflect_s {
     template <std::size_t I>
     using member_type = std::remove_cvref_t<decltype(member_get<I>(std::declval<T>()))>;
 
-    static void foreach(auto&& fun) {
+    static void for_each(auto&& fun) {
         [&fun]<std::size_t... Is>(index_sequence<Is...>) {
             (KON_QI_FFWD1(fun).template operator()<Is>(), ...);
         }(make_index_sequence<sm_size>{});
     }
 
-    static void foreach(auto&& obj, auto&& fun) {
+    static void for_each(auto&& obj, auto&& fun) {
         [&fun]<std::size_t... Is>(index_sequence<Is...>, auto&& o) {
             detail::mvisit(size_constant<sm_size>{}, KON_QI_FFWD1(o), [&fun](auto&&... args) {
                 (KON_QI_FFWD1(fun).template operator()<Is>(KON_QI_FFWD1(args)), ...);
