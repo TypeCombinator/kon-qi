@@ -38,7 +38,7 @@ struct black_hole {
 };
 
 template <std::size_t N>
-constexpr auto value_pack_element = []<auto... Ns>(index_sequence<Ns...>) -> decltype(auto) {
+constexpr auto value_pack_element = []<std::size_t... Ns>(index_sequence<Ns...>) -> decltype(auto) {
     return [](black_hole<Ns>&&..., auto&& nth, auto&&...) -> decltype(auto) {
         return KON_QI_FFWD1(nth);
     };

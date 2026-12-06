@@ -69,7 +69,7 @@ template <typename ET, auto MinEv, auto MaxEv>
 struct enum_information_maker {
     static constexpr std::size_t space = MaxEv - MinEv + 1;
 
-    template <auto... Ns>
+    template <std::size_t... Ns>
     static constexpr void
         make_impl(auto& enum_info, std::string_view& prefix, index_sequence<Ns...>) noexcept {
         constexpr std::string_view pnames[] = {pretty_value_name<static_cast<ET>(MinEv + Ns)>()...};
@@ -98,7 +98,7 @@ struct enum_information_maker {
 template <typename ET, std::size_t TotalSpace, auto& ValueRanges, std::size_t VRN>
 consteval enum_information<TotalSpace, ET> make_enum_information_impl() noexcept {
     enum_information<TotalSpace, ET> enum_info{};
-    [&enum_info]<auto... Is>(index_sequence<Is...>) {
+    [&enum_info]<std::size_t... Is>(index_sequence<Is...>) {
         (enum_information_maker<ET, ValueRanges[Is][0], ValueRanges[Is][1]>::make(
              enum_info, enum_info.m_pretty_prefix),
          ...);

@@ -207,7 +207,7 @@ struct reflect_s {
 
     // Member names.
     static constexpr struct_member_names<sm_size> sm_mnames =
-        []<auto... Is>(index_sequence<Is...>) {
+        []<std::size_t... Is>(index_sequence<Is...>) {
             return struct_member_names<sm_size>{detail::member_name<sm_maddrs.m_data[Is]>()..., ""};
         }(make_index_sequence<sm_size>{});
 
@@ -246,7 +246,7 @@ struct reflect_s {
     using member_type = std::remove_cvref_t<decltype(member_get<I>(std::declval<T>()))>;
 
     static void foreach(auto&& fun) {
-        [&]<auto... Is>(index_sequence<Is...>) {
+        [&]<std::size_t... Is>(index_sequence<Is...>) {
             (KON_QI_FFWD1(fun).template operator()<Is>(), ...);
         }(make_index_sequence<sm_size>{});
     }
