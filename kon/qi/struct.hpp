@@ -73,7 +73,7 @@ consteval std::size_t member_count() noexcept {
 namespace detail {
 struct member_guider {
     static constexpr const void* mpointer = &CODECL<SDECL>.Z;
-    static constexpr std::string_view fname{fun_str_nttp<mpointer>()};
+    static constexpr std::string_view fname{signature_of_nttp<mpointer>()};
     static constexpr std::size_t offset = fname.rfind('Z');
     static constexpr std::string_view prefix{fname.data() + offset - 2, 2};
     static constexpr std::size_t rgarbage = fname.size() - (offset + 1);
@@ -81,7 +81,7 @@ struct member_guider {
 
 template <auto M>
 consteval std::string_view member_name() noexcept {
-    std::string_view name = fun_str_nttp<M>();
+    std::string_view name = signature_of_nttp<M>();
     std::size_t offset = name.rfind(member_guider::prefix);
     offset += member_guider::prefix.size();
     return {name.data() + offset, name.size() - (offset + member_guider::rgarbage)};

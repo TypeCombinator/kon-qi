@@ -23,7 +23,7 @@ consteval const char *fun_str() noexcept {
 }
 
 template <auto T>
-consteval const char *fun_str_nttp() noexcept {
+consteval std::basic_string_view<char> signature_of_nttp() noexcept {
     return KON_CURRENT_FUNC;
 }
 
@@ -36,13 +36,13 @@ struct type_guider {
 
 struct value_guider {
     static constexpr std::string_view name{"nullptr"};
-    static constexpr std::string_view fname{fun_str_nttp<nullptr>()};
+    static constexpr std::string_view fname{signature_of_nttp<nullptr>()};
     static constexpr std::size_t offset = fname.find(name);
     static constexpr std::size_t garbage = fname.size() - name.size();
 };
 
 template <typename T>
-consteval std::string_view pretty_type_name() noexcept {
+consteval std::basic_string_view<char> pretty_type_name() noexcept {
     std::string_view n{fun_str<T>()};
 #if defined(_MSC_VER) && not defined(__clang__)
     std::string_view n1{n.data() + type_guider::offset, n.size() - type_guider::garbage};
@@ -61,8 +61,8 @@ consteval std::string_view pretty_type_name() noexcept {
 }
 
 template <auto T>
-consteval std::string_view pretty_value_name() noexcept {
-    std::string_view n{fun_str_nttp<T>()};
+consteval std::basic_string_view<char> pretty_value_name() noexcept {
+    std::string_view n{KON_CURRENT_FUNC};
     return {n.data() + value_guider::offset, n.size() - value_guider::garbage};
 }
 
@@ -71,7 +71,8 @@ constexpr std::string_view pretty_name_prefix(std::string_view v) noexcept {
     if (offset != std::string_view::npos) {
         return std::string_view{v.data(), offset + 2};
     }
-    return v;
+    // A name declared in the global namespace has no scope to strip.
+    return {};
 }
 } // namespace qi
 } // namespace kon

@@ -61,11 +61,6 @@ struct class_member_offsets {
     std::size_t m_data[N + 1];
 };
 
-template <std::size_t N>
-struct class_member_addresses {
-    const void *m_data[N + 1];
-};
-
 // reflect_c reflects a class from a list of member pointers, supplied either as
 // a nested member_variables alias or through addon_register. Aggregate types
 // without member_variables are handled by a specialization declared in

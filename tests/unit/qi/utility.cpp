@@ -52,6 +52,18 @@ struct nderived
     : nleft
     , nright { };
 
+enum class scoped_enum {
+    a
+};
+
+enum unscoped_enum {
+    b
+};
+
+enum unscoped_enum_fixed : unsigned long long {
+    c
+};
+
 } // namespace
 
 // is_virtual_base_of_c
@@ -89,3 +101,19 @@ static_assert(std::is_same_v<
 static_assert(std::is_same_v<
               decltype(forward_inheritance<derived>::invoke(std::declval<derived const &&>())),
               derived const &&>);
+
+// is_unscoped_enum_c
+static_assert(kon::qi::is_unscoped_enum_c<unscoped_enum>);
+static_assert(kon::qi::is_unscoped_enum_c<unscoped_enum_fixed>);
+static_assert(kon::qi::is_unscoped_enum_c<const unscoped_enum>);
+static_assert(kon::qi::is_unscoped_enum_c<volatile unscoped_enum>);
+static_assert(kon::qi::is_unscoped_enum_c<const volatile unscoped_enum>);
+static_assert(!kon::qi::is_unscoped_enum_c<scoped_enum>);
+static_assert(!kon::qi::is_unscoped_enum_c<const scoped_enum>);
+
+// Non-enum types must not trigger a hard error.
+static_assert(!kon::qi::is_unscoped_enum_c<int>);
+static_assert(!kon::qi::is_unscoped_enum_c<base>);
+static_assert(!kon::qi::is_unscoped_enum_c<unscoped_enum &>);
+static_assert(!kon::qi::is_unscoped_enum_c<unscoped_enum *>);
+static_assert(!kon::qi::is_unscoped_enum_c<void>);

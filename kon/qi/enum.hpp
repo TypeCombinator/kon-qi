@@ -72,8 +72,13 @@ struct enum_information_maker {
     template <std::size_t... Ns>
     static constexpr void
         make_impl(auto& enum_info, std::string_view& prefix, index_sequence<Ns...>) noexcept {
+#if not defined(__clang__)
         constexpr std::string_view pnames[] = {pretty_value_name<static_cast<ET>(MinEv + Ns)>()...};
-
+#else
+        using utype = __underlying_type(ET);
+        constexpr std::string_view pnames[] = {
+            pretty_value_name<__builtin_bit_cast(ET, static_cast<utype>(MinEv + Ns))>()...};
+#endif
         std::size_t size = enum_info.m_size;
         for (std::size_t i{}; i < space; i++) {
             std::string_view name = pnames[i];
@@ -126,7 +131,7 @@ consteval enum_information<TotalSpace, ET> make_enum_information_impl() noexcept
 }
 
 template <typename ET, auto& ValueRanges>
-consteval auto make_enum_infomation() noexcept {
+consteval auto make_enum_information() noexcept {
     using vr_type = std::remove_reference_t<decltype(ValueRanges)>;
     static_assert(std::rank_v<vr_type> == 2);
     static_assert(std::extent_v<vr_type, 1> == 2);
@@ -158,9 +163,9 @@ struct reflect_e {
 
     static consteval auto enum_information_select() noexcept {
         if constexpr (requires() { addon_type::value_ranges; }) {
-            return make_enum_infomation<ET, addon_type::value_ranges>();
+            return make_enum_information<ET, addon_type::value_ranges>();
         } else {
-            return make_enum_infomation<ET, default_enum_value_ranges<utype>>();
+            return make_enum_information<ET, default_enum_value_ranges<utype>>();
         }
     }
 

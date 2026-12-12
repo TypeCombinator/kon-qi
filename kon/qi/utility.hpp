@@ -47,6 +47,20 @@ concept is_virtual_base_of_c = __is_class(Base) && __is_class(Derived)
                             && not detail::is_pointer_castable_c<Derived, Base>;
 #endif
 
+#if __has_builtin(__is_scoped_enum)
+template <typename T>
+concept is_scoped_enum_c = __is_scoped_enum(T);
+
+template <typename T>
+concept is_unscoped_enum_c = is_enum_c<T> && !__is_scoped_enum(T);
+#else
+template <typename T>
+concept is_scoped_enum_c = __is_enum(T) && !requires(T e, void (*f)(int)) { f(e); };
+
+template <typename T>
+concept is_unscoped_enum_c = is_enum_c<T> && requires(T e, void (*f)(int)) { f(e); };
+#endif
+
 template <typename To, typename From = To>
 struct forward_inheritance {
     static constexpr To &invoke(From &obj) noexcept {
