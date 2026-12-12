@@ -12,7 +12,7 @@ struct point {
     double z;
 };
 
-using minfo = kon::qi::reflect_s<point>;
+using minfo = kon::qi::reflect_c<point>;
 
 static_assert(minfo::size() == 3);
 static_assert(minfo::member_name(0) == std::string_view{"x"});

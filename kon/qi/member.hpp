@@ -17,7 +17,7 @@ constexpr void touch_member_pointer(M T::*field) noexcept;
 } // namespace detail
 
 template <auto M>
-concept is_member_pointer_v = requires() { detail::touch_member_pointer(M); };
+concept is_member_pointer_c = requires() { detail::touch_member_pointer(M); };
 
 template <typename T, typename M>
 constexpr std::size_t offset_of(M T::*field) noexcept {

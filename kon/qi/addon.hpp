@@ -11,7 +11,7 @@
     #define KON_QI_UNPAREN(...) __VA_ARGS__
 
     // Inline addon for the struct member.
-    #if _MSC_VER && not defined(__clang__)
+    #if defined(_MSC_VER) && not defined(__clang__)
 namespace kon {
 //
 namespace qi {
@@ -56,7 +56,7 @@ struct value_identity {
 #endif
 
 // For struct member.
-#if _MSC_VER && not defined(__clang__)
+#if defined(_MSC_VER) && not defined(__clang__)
     #define KON_QI_ADDON_M(_m_, ...)                                                               \
         static constexpr auto __mptr_##_m_ = &CODECL<addon_host_type>._m_;                         \
         static kon::qi::value_pack<__VA_ARGS__> of_impl(                                           \
@@ -105,19 +105,26 @@ struct addon_register {
 };
 
 template <typename T>
-concept has_inline_addon = requires() { typename T::addon_host_type; };
+concept has_inline_addon_c = requires() { typename T::addon_host_type; };
 
 template <typename T>
-concept has_internal_addon = requires() { typename T::template addon_register<>; };
+concept has_internal_addon_c = requires() { typename T::template addon_register<>; };
 
 template <typename T>
-concept has_external_addon = requires() { typename addon_register<T>::addon_host_type; };
+concept has_external_addon_c = requires() { typename addon_register<T>::addon_host_type; };
+
+template <typename T>
+concept have_internal_member_variables_c = requires() { typename T::member_variables; };
+
+template <typename T>
+concept have_external_member_variables_c =
+    requires() { typename addon_register<T>::member_variables; };
 
 template <typename Addon>
-concept have_enum_value_ranges = requires() { Addon::value_ranges; };
+concept have_enum_value_ranges_c = requires() { Addon::value_ranges; };
 
 template <typename Addon>
-concept has_struct_count_range = requires() { Addon::count_range; };
+concept has_struct_count_range_c = requires() { Addon::count_range; };
 } // namespace qi
 } // namespace kon
 

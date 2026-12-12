@@ -1,0 +1,91 @@
+// Copyright (c) 2026 TypeCombinator <typecombinator@foxmail.com>
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying file LICENSE_1_0.txt
+// or copy at http://www.boost.org/LICENSE_1_0.txt)
+
+#include <kon/qi/utility.hpp>
+#include <utility>
+
+namespace {
+
+struct base {
+    int x;
+};
+
+struct derived : base {
+    int y;
+};
+
+struct unrelated {
+    int z;
+};
+
+// Single non-virtual inheritance.
+struct vbase {
+    int x;
+};
+
+struct vderived : virtual vbase {
+    int y;
+};
+
+// Virtual diamond: the shared base is unique, so the upcast is valid while
+// the downcast is ill-formed.
+struct dbase { };
+
+struct dleft : virtual dbase { };
+
+struct dright : virtual dbase { };
+
+struct dderived
+    : dleft
+    , dright { };
+
+// Non-virtual diamond: the common base is ambiguous and cannot be named.
+struct nbase { };
+
+struct nleft : nbase { };
+
+struct nright : nbase { };
+
+struct nderived
+    : nleft
+    , nright { };
+
+} // namespace
+
+// is_virtual_base_of_c
+static_assert(!kon::qi::is_virtual_base_of_c<base, derived>);
+static_assert(kon::qi::is_virtual_base_of_c<vbase, vderived>);
+static_assert(!kon::qi::is_virtual_base_of_c<base, unrelated>);
+static_assert(!kon::qi::is_virtual_base_of_c<base, base>);
+static_assert(kon::qi::is_virtual_base_of_c<dbase, dderived>);
+static_assert(!kon::qi::is_virtual_base_of_c<dleft, dderived>);
+static_assert(!kon::qi::is_virtual_base_of_c<nbase, nderived>);
+
+// Non-class types must not trigger a hard error.
+static_assert(!kon::qi::is_virtual_base_of_c<int, double>);
+static_assert(!kon::qi::is_virtual_base_of_c<int &, double>);
+static_assert(!kon::qi::is_virtual_base_of_c<void, base>);
+static_assert(!kon::qi::is_virtual_base_of_c<base, int>);
+
+using kon::qi::forward_inheritance;
+
+#define FORWARD_INHERITANCE_TEST(_from_, _to_, _attr_)                                             \
+    static_assert(std::is_same_v<                                                                  \
+                  decltype(kon::qi::forward_inheritance<_to_, _from_>::invoke(                     \
+                      std::declval<_from_ _attr_>())),                                             \
+                  _to_ _attr_>)
+
+FORWARD_INHERITANCE_TEST(derived, base, &);
+FORWARD_INHERITANCE_TEST(derived, base, const &);
+FORWARD_INHERITANCE_TEST(derived, base, &&);
+FORWARD_INHERITANCE_TEST(derived, base, const &&);
+
+// From defaults to To: identity forward
+static_assert(std::is_same_v<
+              decltype(forward_inheritance<derived>::invoke(std::declval<derived &>())),
+              derived &>);
+static_assert(std::is_same_v<
+              decltype(forward_inheritance<derived>::invoke(std::declval<derived const &&>())),
+              derived const &&>);

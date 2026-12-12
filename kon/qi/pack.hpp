@@ -29,7 +29,7 @@
 #define PACK_18471EA5_EC9B_4807_9CE6_3F6C9FD9DD4F
 #include <cstddef>
 
-#define KON_QI_FFWD1(_arg_) static_cast<decltype(_arg_)&&>(_arg_)
+#include <kon/qi/utility.hpp>
 
 namespace kon {
 //
@@ -80,7 +80,7 @@ struct value_pack {
     }
 
     static constexpr decltype(auto) visit(auto&& fun, auto&&... args) noexcept {
-        return static_cast<decltype(fun)&&>(fun).template operator()<Vs...>(KON_QI_FFWD1(args)...);
+        return KON_QI_FFWD1(fun).template operator()<Vs...>(KON_QI_FFWD1(args)...);
     }
 };
 
@@ -118,7 +118,7 @@ struct type_pack_element_impl<index_sequence<Is...>, Ts...> : public type_elemen
 #endif
 
     static constexpr decltype(auto) visit(auto&& fun, auto&&... args) noexcept {
-        return static_cast<decltype(fun)&&>(fun).template operator()<Ts...>(KON_QI_FFWD1(args)...);
+        return KON_QI_FFWD1(fun).template operator()<Ts...>(KON_QI_FFWD1(args)...);
     }
 };
 

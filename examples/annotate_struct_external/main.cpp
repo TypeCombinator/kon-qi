@@ -25,13 +25,13 @@ struct addon_register<point> {
     KON_QI_ADDON_INIT();
 };
 
-static_assert(kon::qi::has_struct_count_range<addon_register<point>>);
+static_assert(kon::qi::has_struct_count_range_c<addon_register<point>>);
 } // namespace kon::qi
 
-using minfo = kon::qi::reflect_s<point>;
+using minfo = kon::qi::reflect_c<point>;
 using addon = minfo::addon_type;
 
-static_assert(kon::qi::has_struct_count_range<addon>);
+static_assert(kon::qi::has_struct_count_range_c<addon>);
 
 using px_addon = addon::of<minfo::addon_tag_t<0>>;
 static_assert(px_addon::size() == 2);

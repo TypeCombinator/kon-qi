@@ -1,3 +1,8 @@
+// Copyright (c) 2026 TypeCombinator <typecombinator@foxmail.com>
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying file LICENSE_1_0.txt
+// or copy at http://www.boost.org/LICENSE_1_0.txt)
+
 #ifndef FUNCTION_BF8FA690_0B69_44DD_B8A2_C93E07CB556E
 #define FUNCTION_BF8FA690_0B69_44DD_B8A2_C93E07CB556E
 #include <kon/qi/pack.hpp>
@@ -28,6 +33,8 @@ struct reflect_f<Ret(Args...)> {
     static constexpr unsigned char attrs = 0;
 };
 
+// C variadic function types (Ret(Args..., ...)) are not supported.
+
 template <typename Ret, typename... Args>
 struct reflect_f<Ret(Args...) noexcept> {
     using ret = Ret;
@@ -42,6 +49,18 @@ struct reflect_f<Ret (*)(Args...)> : reflect_f<Ret(Args...)> { };
 
 template <typename Ret, typename... Args>
 struct reflect_f<Ret (*)(Args...) noexcept> : reflect_f<Ret(Args...) noexcept> { };
+
+template <typename Ret, typename... Args>
+struct reflect_f<Ret (&)(Args...)> : reflect_f<Ret(Args...)> { };
+
+template <typename Ret, typename... Args>
+struct reflect_f<Ret (&)(Args...) noexcept> : reflect_f<Ret(Args...) noexcept> { };
+
+template <typename Ret, typename... Args>
+struct reflect_f<Ret (&&)(Args...)> : reflect_f<Ret(Args...)> { };
+
+template <typename Ret, typename... Args>
+struct reflect_f<Ret (&&)(Args...) noexcept> : reflect_f<Ret(Args...) noexcept> { };
 
 // Attribute bitmap: 0b0000 = [const][&][&&][noexcept]
 #define KON_QI_REFLECT_MEM_FUN(QUAL, ATTRS)                                                        \
@@ -71,7 +90,7 @@ KON_QI_REFLECT_MEM_FUN(const && noexcept, 0b1011);
 #undef KON_QI_REFLECT_MEM_FUN
 
 template <typename T>
-concept is_function_v = requires { typename reflect_f<T>::fun; };
+concept is_function_c = requires { typename reflect_f<T>::fun; };
 
 } // namespace qi
 } // namespace kon

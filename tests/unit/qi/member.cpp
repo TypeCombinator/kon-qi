@@ -20,9 +20,9 @@ static_assert(kon::qi::offset_of(&s_foo3::a) == 0);
 static_assert(kon::qi::offset_of(&s_foo3::b) == 4);
 static_assert(kon::qi::offset_of(&s_foo3::c) == 8);
 
-static_assert(kon::qi::is_member_pointer_v<&s_foo3::a>);
-static_assert(kon::qi::is_member_pointer_v<&s_foo3::c>);
-static_assert(!kon::qi::is_member_pointer_v<s_foo3{}>);
-static_assert(!kon::qi::is_member_pointer_v<int{}>);
-static_assert(!kon::qi::is_member_pointer_v<nullptr>);
+static_assert(kon::qi::is_member_pointer_c<&s_foo3::a>);
+static_assert(kon::qi::is_member_pointer_c<&s_foo3::c>);
+static_assert(!kon::qi::is_member_pointer_c<s_foo3{}>);
+static_assert(!kon::qi::is_member_pointer_c<int{}>);
+static_assert(!kon::qi::is_member_pointer_c<nullptr>);
 } // namespace qi_member_test

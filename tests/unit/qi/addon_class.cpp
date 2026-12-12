@@ -26,7 +26,7 @@ struct foo {
     short d{};
    public:
     KON_QI_ADDON_INIT();
-    using member_pointers = kon::qi::value_pack<
+    using member_variables = kon::qi::value_pack<
         &foo::a,
         &foo::b,
         &foo::c,
@@ -36,8 +36,8 @@ struct foo {
 };
 } // namespace
 
-static_assert(kon::qi::has_inline_addon<foo<'X'>>);
-static_assert(!kon::qi::has_external_addon<foo<'X'>>);
+static_assert(kon::qi::has_inline_addon_c<foo<'X'>>);
+static_assert(!kon::qi::has_external_addon_c<foo<'X'>>);
 #else
 namespace {
 template <char V>
@@ -56,7 +56,7 @@ struct foo {
 
     short d{};
    public:
-    using member_pointers = kon::qi::value_pack<
+    using member_variables = kon::qi::value_pack<
         &foo::a,
         &foo::b,
         &foo::c,
@@ -75,8 +75,8 @@ struct foo {
 };
 } // namespace
 
-static_assert(kon::qi::has_internal_addon<foo<'X'>>);
-static_assert(!kon::qi::has_external_addon<foo<'X'>>);
+static_assert(kon::qi::has_internal_addon_c<foo<'X'>>);
+static_assert(!kon::qi::has_external_addon_c<foo<'X'>>);
 #endif
 
 template <typename T, char V>
@@ -123,7 +123,7 @@ struct foo_ext {
    public:
     friend struct kon::qi::addon_register<foo_ext>;
 
-    using member_pointers = kon::qi::value_pack<
+    using member_variables = kon::qi::value_pack<
         &foo_ext::a,
         &foo_ext::b,
         &foo_ext::c,
@@ -146,8 +146,8 @@ struct addon_register<foo_ext<V>> {
 };
 } // namespace kon::qi
 
-static_assert(!kon::qi::has_internal_addon<foo_ext<'X'>>);
-static_assert(kon::qi::has_external_addon<foo_ext<'X'>>);
+static_assert(!kon::qi::has_internal_addon_c<foo_ext<'X'>>);
+static_assert(kon::qi::has_external_addon_c<foo_ext<'X'>>);
 
 static_assert(test_struct_foo_addon<foo_ext<'X'>, 'X'>());
 static_assert(test_struct_foo_addon<foo_ext<'Y'>, 'Y'>());

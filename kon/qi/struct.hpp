@@ -19,6 +19,15 @@ struct SDECL {
 };
 
 namespace kon {
+//
+namespace qi {
+// Forward declaration of the primary template. The member-pointer
+// specialization lives in class.hpp, while this header only provides the
+// automatic scanning specialization for aggregates. The two headers stay
+// independent.
+template <typename T>
+struct reflect_c;
+
 template <typename T, typename U>
 constexpr auto&& forward_binding(auto&& u) noexcept {
     if constexpr (std::is_lvalue_reference_v<T>) {
@@ -28,7 +37,6 @@ constexpr auto&& forward_binding(auto&& u) noexcept {
     }
 }
 
-namespace qi {
 template <std::size_t N>
 struct cure_all {
     template <class T>
@@ -121,14 +129,15 @@ consteval struct_member_offsets<N> make_struct_member_offsets() noexcept {
 
         constexpr ~U() noexcept {
         }
-    };
+    } u{};
+
+    const unsigned char* init = u.buffer;
 
     // Although there exist algorithms with lower worst-case complexity, considering that this is a
     // compile-time computation, the code should remain simple, and performance in most scenarios
     // should be prioritized.
-    detail::mvisit(size_constant<N>{}, CODECL<U>.t, [&offsets](auto&&... ms) {
+    detail::mvisit(size_constant<N>{}, u.t, [&offsets, init](auto&&... ms) {
         std::size_t* offset = offsets.m_data;
-        const unsigned char* init = CODECL<U>.buffer;
         const void* targets[N + 1] = {&ms..., nullptr};
         std::size_t msizes[N + 1] = {sizeof(ms)..., 0};
         const unsigned char* cur = init;
@@ -154,7 +163,10 @@ struct struct_member_addresses {
 };
 
 template <typename T>
-struct reflect_s {
+    requires(
+        is_aggregate_c<T> and not have_internal_member_variables_c<T>
+        and not have_external_member_variables_c<T>)
+struct reflect_c<T> {
     using type = T;
 
 #if defined(KON_QI_ENABLE_INLINE_ADDON)
@@ -198,6 +210,9 @@ struct reflect_s {
     }
 
     static constexpr std::size_t sm_size = member_count_select();
+
+    // Always empty, present for interface parity with class.hpp.
+    static constexpr auto sm_parents = type_pack<>{};
 
     // Member addresses.
     static constexpr struct_member_addresses<sm_size> sm_maddrs = detail::mvisit(
@@ -256,18 +271,26 @@ struct reflect_s {
     template <std::size_t I>
     using member_type = std::remove_cvref_t<decltype(member_get<I>(std::declval<T>()))>;
 
-    static void for_each(auto&& fun) {
-        [&fun]<std::size_t... Is>(index_sequence<Is...>) {
-            (KON_QI_FFWD1(fun).template operator()<Is>(), ...);
-        }(make_index_sequence<sm_size>{});
+    static constexpr void for_each(auto&& fun) {
+        []<std::size_t... Is>(index_sequence<Is...>, auto&& fun1) {
+            (KON_QI_FFWD1(fun1).template operator()<T, Is>(), ...);
+        }(make_index_sequence<sm_size>{}, KON_QI_FFWD1(fun));
     }
 
-    static void for_each(auto&& obj, auto&& fun) {
-        [&fun]<std::size_t... Is>(index_sequence<Is...>, auto&& o) {
-            detail::mvisit(size_constant<sm_size>{}, KON_QI_FFWD1(o), [&fun](auto&&... args) {
-                (KON_QI_FFWD1(fun).template operator()<Is>(KON_QI_FFWD1(args)), ...);
+    static constexpr void for_each(auto&& obj, auto&& fun) {
+        []<std::size_t... Is>(index_sequence<Is...>, auto&& o, auto&& fun1) {
+            detail::mvisit(size_constant<sm_size>{}, KON_QI_FFWD1(o), [&fun1](auto&&... args) {
+                (KON_QI_FFWD1(fun1).template operator()<T, Is>(KON_QI_FFWD1(args)), ...);
             });
-        }(make_index_sequence<sm_size>{}, KON_QI_FFWD1(obj));
+        }(make_index_sequence<sm_size>{}, KON_QI_FFWD1(obj), KON_QI_FFWD1(fun));
+    }
+
+    static constexpr void for_each_deeply(auto&& obj, auto&& fun) {
+        for_each(KON_QI_FFWD1(obj), KON_QI_FFWD1(fun));
+    }
+
+    static constexpr void for_each_deeply(auto&& fun) {
+        for_each(KON_QI_FFWD1(fun));
     }
 
     template <std::size_t I>

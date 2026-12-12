@@ -54,6 +54,35 @@ static_assert(std::is_same_v<fp_noexcept::args, kon::qi::type_pack<double, char>
 static_assert(fp_noexcept::argn == 2);
 static_assert(fp_noexcept::attrs == kon::qi::fun_attr_noexcept);
 
+// Function references.
+using fr_int2 = kon::qi::reflect_f<int (&)(double, char)>;
+static_assert(std::is_same_v<fr_int2::ret, int>);
+static_assert(std::is_same_v<fr_int2::fun, int(double, char)>);
+static_assert(std::is_same_v<fr_int2::args, kon::qi::type_pack<double, char>>);
+static_assert(fr_int2::argn == 2);
+static_assert(fr_int2::attrs == 0);
+
+using fr_noexcept = kon::qi::reflect_f<int (&)(double, char) noexcept>;
+static_assert(std::is_same_v<fr_noexcept::ret, int>);
+static_assert(std::is_same_v<fr_noexcept::fun, int(double, char)>);
+static_assert(std::is_same_v<fr_noexcept::args, kon::qi::type_pack<double, char>>);
+static_assert(fr_noexcept::argn == 2);
+static_assert(fr_noexcept::attrs == kon::qi::fun_attr_noexcept);
+
+using frr_int2 = kon::qi::reflect_f<int (&&)(double, char)>;
+static_assert(std::is_same_v<frr_int2::ret, int>);
+static_assert(std::is_same_v<frr_int2::fun, int(double, char)>);
+static_assert(std::is_same_v<frr_int2::args, kon::qi::type_pack<double, char>>);
+static_assert(frr_int2::argn == 2);
+static_assert(frr_int2::attrs == 0);
+
+using frr_noexcept = kon::qi::reflect_f<int (&&)(double, char) noexcept>;
+static_assert(std::is_same_v<frr_noexcept::ret, int>);
+static_assert(std::is_same_v<frr_noexcept::fun, int(double, char)>);
+static_assert(std::is_same_v<frr_noexcept::args, kon::qi::type_pack<double, char>>);
+static_assert(frr_noexcept::argn == 2);
+static_assert(frr_noexcept::attrs == kon::qi::fun_attr_noexcept);
+
 // Free functions via decltype.
 int free_fn(double, char);
 void free_fn_noexcept() noexcept;
@@ -148,29 +177,33 @@ static_assert(std::is_same_v<lam_noexcept::args, kon::qi::type_pack<int, char>>)
 static_assert(lam_noexcept::argn == 2);
 static_assert(lam_noexcept::attrs == (kon::qi::fun_attr_const | kon::qi::fun_attr_noexcept));
 
-// is_function_v concept: free function types, function pointers, member
+// is_function_c concept: free function types, function pointers, member
 // function pointers, lambdas and functors are functions; other types are not.
-static_assert(kon::qi::is_function_v<void()>);
-static_assert(kon::qi::is_function_v<int(double, char)>);
-static_assert(kon::qi::is_function_v<int(double, char) noexcept>);
-static_assert(kon::qi::is_function_v<int (*)(double, char)>);
-static_assert(kon::qi::is_function_v<int (*)(double, char) noexcept>);
-static_assert(kon::qi::is_function_v<decltype(&s_foo::m0)>);
-static_assert(kon::qi::is_function_v<decltype(&s_foo::m7)>);
-static_assert(kon::qi::is_function_v<decltype(&s_foo::m11)>);
-static_assert(kon::qi::is_function_v<decltype([](int, char) { return 0.0; })>);
-static_assert(kon::qi::is_function_v<decltype([](int, char) mutable { return 0.0; })>);
-static_assert(kon::qi::is_function_v<decltype([](int, char) noexcept { return 0.0; })>);
+static_assert(kon::qi::is_function_c<void()>);
+static_assert(kon::qi::is_function_c<int(double, char)>);
+static_assert(kon::qi::is_function_c<int(double, char) noexcept>);
+static_assert(kon::qi::is_function_c<int (*)(double, char)>);
+static_assert(kon::qi::is_function_c<int (*)(double, char) noexcept>);
+static_assert(kon::qi::is_function_c<int (&)(double, char)>);
+static_assert(kon::qi::is_function_c<int (&)(double, char) noexcept>);
+static_assert(kon::qi::is_function_c<int (&&)(double, char)>);
+static_assert(kon::qi::is_function_c<int (&&)(double, char) noexcept>);
+static_assert(kon::qi::is_function_c<decltype(&s_foo::m0)>);
+static_assert(kon::qi::is_function_c<decltype(&s_foo::m7)>);
+static_assert(kon::qi::is_function_c<decltype(&s_foo::m11)>);
+static_assert(kon::qi::is_function_c<decltype([](int, char) { return 0.0; })>);
+static_assert(kon::qi::is_function_c<decltype([](int, char) mutable { return 0.0; })>);
+static_assert(kon::qi::is_function_c<decltype([](int, char) noexcept { return 0.0; })>);
 
 struct functor {
     double operator()(int, char);
 };
 
-static_assert(kon::qi::is_function_v<functor>);
+static_assert(kon::qi::is_function_c<functor>);
 
-static_assert(!kon::qi::is_function_v<int>);
-static_assert(!kon::qi::is_function_v<void>);
-static_assert(!kon::qi::is_function_v<double *>);
-static_assert(!kon::qi::is_function_v<s_foo>);
+static_assert(!kon::qi::is_function_c<int>);
+static_assert(!kon::qi::is_function_c<void>);
+static_assert(!kon::qi::is_function_c<double *>);
+static_assert(!kon::qi::is_function_c<s_foo>);
 
 } // namespace qi_function_test

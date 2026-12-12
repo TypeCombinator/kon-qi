@@ -20,7 +20,7 @@ struct foo {
     KON_QI_IADDON_INIT();
 };
 
-static_assert(kon::qi::has_inline_addon<foo<'X'>>);
+static_assert(kon::qi::has_inline_addon_c<foo<'X'>>);
 #else
 template <char V>
 struct foo {
@@ -41,16 +41,16 @@ struct foo {
     };
 };
 
-static_assert(kon::qi::has_internal_addon<foo<'X'>>);
+static_assert(kon::qi::has_internal_addon_c<foo<'X'>>);
 #endif
-static_assert(!kon::qi::has_external_addon<foo<'X'>>);
+static_assert(!kon::qi::has_external_addon_c<foo<'X'>>);
 
 template <typename T, char V>
 consteval bool test_struct_foo_addon() noexcept {
-    using minfo = kon::qi::reflect_s<T>;
+    using minfo = kon::qi::reflect_c<T>;
     using addon = minfo::addon_type;
 
-    static_assert(kon::qi::has_struct_count_range<addon>);
+    static_assert(kon::qi::has_struct_count_range_c<addon>);
 
     using foo_a_addon = addon::template of<typename minfo::template addon_tag_t<0>>;
     static_assert(foo_a_addon::size() == 2);
@@ -96,8 +96,8 @@ struct addon_register<kq_addon_struct_test::foo_ext<V>> {
 } // namespace kon::qi
 
 namespace kq_addon_struct_test {
-static_assert(!kon::qi::has_internal_addon<foo_ext<'X'>>);
-static_assert(kon::qi::has_external_addon<foo_ext<'X'>>);
+static_assert(!kon::qi::has_internal_addon_c<foo_ext<'X'>>);
+static_assert(kon::qi::has_external_addon_c<foo_ext<'X'>>);
 
 static_assert(test_struct_foo_addon<foo_ext<'X'>, 'X'>());
 static_assert(test_struct_foo_addon<foo_ext<'Y'>, 'Y'>());

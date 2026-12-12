@@ -17,9 +17,9 @@ struct animal {
     double weight;
 
    public:
-    // member_pointers lists the members of this class only, and may name
+    // member_variables lists the members of this class only, and may name
     // private members.
-    using member_pointers = kon::qi::value_pack<&animal::legs, &animal::weight>;
+    using member_variables = kon::qi::value_pack<&animal::legs, &animal::weight>;
 };
 
 struct dog : animal {
@@ -33,12 +33,12 @@ struct dog : animal {
     double weight;
 
    public:
-    using member_pointers = kon::qi::value_pack<&dog::weight>;
+    using member_variables = kon::qi::value_pack<&dog::weight>;
 
     // Direct base classes, consumed by for_each_deeply. Every class in an
-    // inheritance hierarchy must declare its own parent_types, even if it is
+    // inheritance hierarchy must declare its own parent_classes, even if it is
     // empty; otherwise the alias is inherited from a base class.
-    using parent_types = kon::qi::type_pack<animal>;
+    using parent_classes = kon::qi::type_pack<animal>;
 };
 
 using animal_minfo = kon::qi::reflect_c<animal>;
@@ -66,7 +66,7 @@ static_assert(std::is_same_v<animal_minfo::member_type<0>, int>);
 static_assert(std::is_same_v<animal_minfo::member_type<1>, double>);
 static_assert(std::is_same_v<dog_minfo::member_type<0>, double>);
 
-// parent_types: declared for dog, empty for animal.
+// parent_classes: declared for dog, empty for animal.
 static_assert(
     std::is_same_v<std::remove_const_t<decltype(dog_minfo::sm_parents)>, kon::qi::type_pack<animal>>);
 static_assert(
@@ -93,7 +93,7 @@ consteval int own_member_count() {
 
 static_assert(own_member_count() == 1);
 
-// for_each_deeply also visits the members of every class in parent_types,
+// for_each_deeply also visits the members of every class in parent_classes,
 // recursively. T tells the shadowing dog::weight and animal::weight apart.
 consteval bool deep_visit() {
     dog d{4, 12.5, 20.5};

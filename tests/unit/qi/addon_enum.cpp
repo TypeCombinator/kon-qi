@@ -67,7 +67,7 @@ consteval bool test_enum_foo_addon() noexcept {
     using minfo = kon::qi::reflect_e<ET>;
     using addon = minfo::addon_type;
 
-    static_assert(kon::qi::have_enum_value_ranges<addon>);
+    static_assert(kon::qi::have_enum_value_ranges_c<addon>);
 
     static_assert(minfo::size() == 4);
 
@@ -128,7 +128,7 @@ namespace kq_addon_sparse_enum_test {
 using minfo = kon::qi::reflect_e<foo_bit>;
 using addon = minfo::addon_type;
 
-static_assert(kon::qi::have_enum_value_ranges<addon>);
+static_assert(kon::qi::have_enum_value_ranges_c<addon>);
 static_assert(minfo::size() == 4);
 static_assert(!minfo::is_continuous());
 

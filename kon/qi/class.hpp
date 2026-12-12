@@ -12,18 +12,44 @@ namespace kon {
 //
 namespace qi {
 
+template <typename T>
+concept have_internal_parent_classes_c = requires() { typename T::parent_classes; };
 
 template <typename T>
-concept have_internal_member_pointers = requires() { typename T::member_pointers; };
+concept have_external_parent_classes_c = requires() { typename addon_register<T>::parent_classes; };
 
-template <typename T>
-concept have_external_member_pointers = requires() { typename addon_register<T>::member_pointers; };
+// Byte offset of the Base sub-object inside Derived.
+template <typename Base, typename Derived>
+    requires(std::is_base_of_v<Base, Derived> and not is_virtual_base_of_c<Base, Derived>)
+consteval std::size_t base_offset() noexcept {
+    union U {
+        unsigned char buffer[sizeof(Derived)];
+        Derived d;
 
-template <typename T>
-concept have_internal_parent_types = requires() { typename T::parent_types; };
+        constexpr U() noexcept {
+        }
 
-template <typename T>
-concept have_external_parent_types = requires() { typename addon_register<T>::parent_types; };
+        constexpr ~U() noexcept {
+        }
+    } u{};
+
+    // Sub-object addresses of one complete object are totally ordered, so the
+    // offset can be found by binary search instead of a byte-wise scan.
+    const unsigned char *init = u.buffer;
+    const void *target = static_cast<const void *>(static_cast<const Base *>(&u.d));
+
+    std::size_t start = 0;
+    std::size_t end = sizeof(Derived);
+    while (end - start > 1) {
+        std::size_t mid = start + ((end - start) >> 1);
+        if (init + mid <= target) {
+            start = mid;
+        } else {
+            end = mid;
+        }
+    }
+    return start;
+}
 
 template <std::size_t N>
 struct class_member_names {
@@ -37,11 +63,19 @@ struct class_member_offsets {
 
 template <std::size_t N>
 struct class_member_addresses {
-    const void* m_data[N + 1];
+    const void *m_data[N + 1];
 };
 
+// reflect_c reflects a class from a list of member pointers, supplied either as
+// a nested member_variables alias or through addon_register. Aggregate types
+// without member_variables are handled by a specialization declared in
+// struct.hpp, which scans their members automatically.
 template <typename T>
-struct reflect_c {
+struct reflect_c;
+
+template <typename T>
+    requires(have_internal_member_variables_c<T> or have_external_member_variables_c<T>)
+struct reflect_c<T> {
     using type = T;
 
 #if defined(KON_QI_ENABLE_INLINE_ADDON)
@@ -71,10 +105,10 @@ struct reflect_c {
 #endif
 
     static constexpr auto sm_mptrs = []() {
-        if constexpr (have_internal_member_pointers<T>) {
-            return typename T::member_pointers{};
+        if constexpr (have_internal_member_variables_c<T>) {
+            return typename T::member_variables{};
         } else {
-            return typename addon_register<T>::member_pointers{};
+            return typename addon_register<T>::member_variables{};
         }
     }();
 
@@ -86,19 +120,19 @@ struct reflect_c {
 
     // Direct base classes of T, consumed by for_each_deeply.
     //
-    // Limitation: the internal parent_types alias is found by ordinary name
+    // Limitation: the internal parent_classes alias is found by ordinary name
     // lookup, so it may be inherited from a base class. A class that forgets
     // to declare its own alias then silently reports its grandparent list as
     // parents, and for_each_deeply skips the intermediate class entirely.
     // Every class in an inheritance hierarchy must declare its own
-    // parent_types, even if it is empty. External registration through
+    // parent_classes, even if it is empty. External registration through
     // addon_register<T> is unaffected because addon_register<T> never
     // inherits from another addon_register.
     static constexpr auto sm_parents = []() {
-        if constexpr (have_internal_parent_types<T>) {
-            return typename T::parent_types{};
-        } else if constexpr (have_external_parent_types<T>) {
-            return typename addon_register<T>::parent_types{};
+        if constexpr (have_internal_parent_classes_c<T>) {
+            return typename T::parent_classes{};
+        } else if constexpr (have_external_parent_classes_c<T>) {
+            return typename addon_register<T>::parent_classes{};
         } else {
             return type_pack<>{};
         }
@@ -124,7 +158,7 @@ struct reflect_c {
     }
 
     static constexpr std::size_t member_index(std::string_view name) noexcept {
-        const std::string_view* names = sm_mnames.m_data;
+        const std::string_view *names = sm_mnames.m_data;
         constexpr std::size_t size = sm_size;
         for (std::size_t i{}; i < size; i++) {
             if (names[i] == name) {
@@ -144,34 +178,53 @@ struct reflect_c {
     }
 
     template <std::size_t I>
-    static constexpr auto&& member_get(auto&& obj) noexcept {
+    static constexpr auto &&member_get(auto &&obj) noexcept {
         return KON_QI_FFWD1(obj).*(sm_mptrs.template get<I>());
     }
 
     template <std::size_t I>
     using member_type = member_pointer_access<sm_mptrs.template get<I>()>::member_type;
 
-    static constexpr void for_each(auto&& obj, auto&& fun) {
-        [&fun]<std::size_t... Is>(index_sequence<Is...>, auto&& obj1) -> void {
+    static constexpr void for_each(auto &&obj, auto &&fun) {
+        []<std::size_t... Is>(index_sequence<Is...>, auto &&obj1, auto &&fun1) -> void {
             sm_mptrs.visit(
-                [&fun]<auto... Ms>(auto&& obj2) {
-                    (KON_QI_FFWD1(fun).template operator()<T, Is>(KON_QI_FFWD1(obj2).*Ms), ...);
+                []<auto... Ms>(auto &&obj2, auto &&fun2) {
+                    (KON_QI_FFWD1(fun2).template operator()<T, Is>(KON_QI_FFWD1(obj2).*Ms), ...);
                 },
-                KON_QI_FFWD1(obj1));
-        }(make_index_sequence<sm_size>{}, KON_QI_FFWD1(obj));
+                KON_QI_FFWD1(obj1),
+                KON_QI_FFWD1(fun1));
+        }(make_index_sequence<sm_size>{}, KON_QI_FFWD1(obj), KON_QI_FFWD1(fun));
     }
 
-    // Visits the members of T and, recursively, the members of every base class
-    // listed in parent_types. Diamond inheritance is not supported: a base class
-    // reachable through more than one path would be visited once per path, and
-    // its members would be reported multiple times.
-    static constexpr void for_each_deeply(auto&& obj, auto&& fun) {
+    static constexpr void for_each(auto &&fun) {
+        []<std::size_t... Is>(index_sequence<Is...>, auto &&fun1) -> void {
+            (KON_QI_FFWD1(fun1).template operator()<T, Is>(), ...);
+        }(make_index_sequence<sm_size>{}, KON_QI_FFWD1(fun));
+    }
+
+    // Visits T's own members, then recurses into every direct base class in
+    // parent_classes. A non-virtual diamond works, each path reaches its own
+    // base sub-object. A virtual diamond does not, the shared virtual base
+    // would be visited once per path even though it has a single sub-object.
+    static constexpr void for_each_deeply(auto &&obj, auto &&fun) {
         for_each(KON_QI_FFWD1(obj), KON_QI_FFWD1(fun));
         sm_parents.visit(
-            [&fun]<typename... Ts>(auto&& obj1) {
-                (reflect_c<Ts>::for_each_deeply(KON_QI_FFWD1(obj1), fun), ...);
+            []<typename... Ts>(auto &&obj1, auto &&fun1) {
+                (reflect_c<Ts>::for_each_deeply(
+                     forward_inheritance<Ts, T>::invoke(KON_QI_FFWD1(obj1)), KON_QI_FFWD1(fun1)),
+                 ...);
             },
-            KON_QI_FFWD1(obj));
+            KON_QI_FFWD1(obj),
+            KON_QI_FFWD1(fun));
+    }
+
+    static constexpr void for_each_deeply(auto &&fun) {
+        for_each(KON_QI_FFWD1(fun));
+        sm_parents.visit(
+            []<typename... Ts>(auto &&fun1) {
+                (reflect_c<Ts>::for_each_deeply(KON_QI_FFWD1(fun1)), ...);
+            },
+            KON_QI_FFWD1(fun));
     }
 
     template <std::size_t I>

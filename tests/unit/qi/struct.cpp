@@ -45,10 +45,10 @@ struct s_foo_lref {
 // Notice: Non-const lvalue reference members are not supported!
 // static_assert(kon::qi::member_count<s_foo_lref>() == 1);
 
-using s_foo0_minfo = kon::qi::reflect_s<qi_struct_test::s_foo0>;
+using s_foo0_minfo = kon::qi::reflect_c<qi_struct_test::s_foo0>;
 static_assert(s_foo0_minfo::size() == 0);
 
-using s_foo3_minfo = kon::qi::reflect_s<qi_struct_test::s_foo3>;
+using s_foo3_minfo = kon::qi::reflect_c<qi_struct_test::s_foo3>;
 static_assert(s_foo3_minfo::size() == 3);
 static_assert(s_foo3_minfo::member_name<0>() == std::string_view{"a"});
 static_assert(s_foo3_minfo::member_name<1>() == std::string_view{"b"});
@@ -96,7 +96,7 @@ struct s_foo_overlap {
 static_assert(sizeof(s_foo_overlap) == 8);
 
 consteval bool s_foo_overlap_test() noexcept {
-    using minfo = kon::qi::reflect_s<s_foo_overlap>;
+    using minfo = kon::qi::reflect_c<s_foo_overlap>;
     static_assert(minfo::size() == 4);
     static_assert(minfo::member_offset<0>() == 0);
     static_assert(minfo::member_offset<1>() == 5);
@@ -123,7 +123,8 @@ TEST_CASE("struct basic", "[struct]") {
     REQUIRE(s_foo3_minfo::member_get<1>(obj) == 'y');
     REQUIRE(s_foo3_minfo::member_get<2>(obj) == 0.1);
 
-    s_foo3_minfo::for_each([&]<std::size_t I>() {
+    s_foo3_minfo::for_each([&]<typename T, std::size_t I>() {
+        static_assert(std::is_same_v<T, s_foo3>);
         if constexpr (I == 0) {
             REQUIRE(s_foo3_minfo::member_get<I>(obj) == 0x321);
         } else if constexpr (I == 1) {
@@ -133,7 +134,8 @@ TEST_CASE("struct basic", "[struct]") {
         }
     });
 
-    s_foo3_minfo::for_each(obj, []<std::size_t I>(auto &&m) {
+    s_foo3_minfo::for_each(obj, []<typename T, std::size_t I>(auto &&m) {
+        static_assert(std::is_same_v<T, s_foo3>);
         if constexpr (I == 0) {
             REQUIRE(m == 0x321);
         } else if constexpr (I == 1) {

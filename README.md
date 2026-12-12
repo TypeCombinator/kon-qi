@@ -11,13 +11,13 @@
 
 ## Features
 
-- **Annotations**: Attach arbitrary compile-time metadata to enum and struct, just like C++26.
+- **Annotations**: Attach arbitrary compile-time metadata to enum, struct and class, just like C++26.
 - **Enum reflection with multi-range scanning**: Declare any number of disjoint value ranges to scan, so sparse enums cost almost no extra compile time.
-- **Class reflection with inheritance**: Reflect non-aggregate classes, including private members, and traverse base-class members through declared parent types.
-- **Function signature traits**: Extract return type, argument pack, and cv/ref/noexcept qualifiers from any function type.
+- **Unified reflection interface**: Reflect non-derived aggregates automatically or register class members manually (private and protected members supported), both providing the same metadata access interface.
 - **Optimized aggregate member count scanning**: Use _binary search_ for scanning, and support scanning within a specified range.
 - **Near-zero dependencies**: Only depends on the standard library's `<string_view>`, no `<array>`, no `<tuple>`!
 - **Support multiple compilers**: Tested on GCC, Clang, MSVC, and Clang-CL.
+- **Function signature traits**: Extract return type, argument pack, and cv/ref/noexcept qualifiers from any function type.
 - **Only a few macros**: Macros are only needed when annotations are required, and these macros are only intended to reduce boilerplate code, so they are not mandatory either.
 
 ## Examples
@@ -57,7 +57,7 @@ struct point {
     double z;
 };
 
-using minfo = kon::qi::reflect_s<point>;
+using minfo = kon::qi::reflect_c<point>;
 
 static_assert(minfo::size() == 3);
 static_assert(minfo::member_name(0) == std::string_view{"x"});
@@ -77,9 +77,11 @@ static_assert(minfo::member_offset<1>() == 8);
 static_assert(minfo::member_offset<2>() == 16);
 ```
 
+Struct reflection also provides `for_each` and `for_each_deeply` with the same callback signature as class reflection; `for_each_deeply` visits only the struct's own members because an aggregate with base classes cannot be decomposed.
+
 #### Class
 
-Unlike struct reflection, class reflection is driven by an explicit list of member pointers, so it supports non-aggregate types, including classes with private members. The list only covers the class's own members; base classes are declared separately with `parent_types`.
+Unlike struct reflection, class reflection is driven by an explicit list of member variables, so it supports non-aggregate types, including classes with private members. The list only covers the class's own members; base classes are declared separately with `parent_classes`.
 
 ```c++
 #include <kon/qi/class.hpp>
@@ -96,9 +98,9 @@ struct animal {
     double weight;
 
    public:
-    // member_pointers lists the members of this class only,
+    // member_variables lists the members of this class only,
     // and may name private members.
-    using member_pointers = kon::qi::value_pack<&animal::legs, &animal::weight>;
+    using member_variables = kon::qi::value_pack<&animal::legs, &animal::weight>;
 };
 
 struct dog : animal {
@@ -112,10 +114,10 @@ struct dog : animal {
     double weight;
 
    public:
-    using member_pointers = kon::qi::value_pack<&dog::weight>;
+    using member_variables = kon::qi::value_pack<&dog::weight>;
 
     // Direct base classes, consumed by for_each_deeply.
-    using parent_types = kon::qi::type_pack<animal>;
+    using parent_classes = kon::qi::type_pack<animal>;
 };
 
 using animal_minfo = kon::qi::reflect_c<animal>;
@@ -146,7 +148,7 @@ dog_minfo::for_each(rex, []<typename T, std::size_t I>(auto&& m) {
     static_assert(std::is_same_v<T, dog>);
 });
 
-// for_each_deeply also visits the members of every class in parent_types,
+// for_each_deeply also visits the members of every class in parent_classes,
 // recursively. T tells the shadowing dog::weight and animal::weight apart.
 dog_minfo::for_each_deeply(rex, []<typename T, std::size_t I>(auto&& m) {
     if constexpr (std::is_same_v<T, dog>) {
@@ -157,7 +159,7 @@ dog_minfo::for_each_deeply(rex, []<typename T, std::size_t I>(auto&& m) {
 });
 ```
 
-> Diamond inheritance is not supported: a base class reachable through more than one path would be visited once per path. Every class in an inheritance hierarchy must declare its own `parent_types`, even if it is empty, because the alias would otherwise be inherited from a base class.
+> A non-virtual diamond works: each path reaches its own base sub-object. A virtual diamond does not, because the shared virtual base would be visited once per path even though it has a single sub-object. Every class in an inheritance hierarchy must declare its own `parent_classes`, even if it is empty, because the alias would otherwise be inherited from a base class and `for_each_deeply` would silently skip intermediate classes.
 
 ### Annotation
 
@@ -245,7 +247,7 @@ struct point {
     };
 };
 
-using minfo = kon::qi::reflect_s<point>;
+using minfo = kon::qi::reflect_c<point>;
 using addon = minfo::addon_type;
 
 using px_addon = addon::of<minfo::addon_tag_t<0>>;
@@ -281,7 +283,7 @@ struct point {
     KON_QI_IADDON_INIT();
 };
 
-using minfo = kon::qi::reflect_s<point>;
+using minfo = kon::qi::reflect_c<point>;
 using addon = minfo::addon_type;
 
 using px_addon = addon::of<minfo::addon_tag_t<0>>;
@@ -323,7 +325,7 @@ struct addon_register<point> {
 };
 } // namespace kon::qi
 
-using minfo = kon::qi::reflect_s<point>;
+using minfo = kon::qi::reflect_c<point>;
 using addon = minfo::addon_type;
 
 using px_addon = addon::of<minfo::addon_tag_t<0>>;
@@ -341,7 +343,7 @@ static_assert(pz_addon::size() == 0);
 
 #### Built-in annotations
 
-Some annotations are built-in. Currently, the only built-in annotations are `value_ranges` and `count_value`.
+Some annotations are built-in. Currently, the only built-in annotations are `value_ranges` and `count_range`.
 
 ##### value_ranges
 
@@ -391,7 +393,7 @@ struct point {
         static constexpr std::size_t count_range[2] = {2, 6};
     };
 };
-using minfo = kon::qi::reflect_s<point>;
+using minfo = kon::qi::reflect_c<point>;
 static_assert(minfo::size() == 3);
 ```
 
@@ -400,8 +402,6 @@ static_assert(minfo::size() == 3);
 - An instantiated `addon_register` must be constructible at compile time.
 - Whenever annotations are used, `addon_host_type` must be declared.
 - Declared ranges are unified as closed intervals.
-- Every class in an inheritance hierarchy must declare its own `parent_types`, even if it is empty; otherwise the alias is inherited from a base class and `for_each_deeply` silently skips intermediate classes.
-- Class reflection does not support diamond inheritance.
 
 ### Others
 
@@ -430,6 +430,10 @@ static_assert(kon::qi::offset_of(&foo::c) == 8);
 ```c++
 #include <kon/qi/function.hpp>
 
+struct foo {
+    int m(double, char);
+};
+
 using minfo = kon::qi::reflect_f<int (foo::*)(double, char) const noexcept>;
 
 static_assert(std::is_same_v<minfo::ret, int>);
@@ -440,8 +444,8 @@ static_assert(minfo::attrs == (kon::qi::fun_attr_const | kon::qi::fun_attr_noexc
 
 // Free functions, function pointers, member function pointers, lambdas and
 // functors all satisfy the concept.
-static_assert(kon::qi::is_function_v<int (foo::*)(double, char) const noexcept>);
-static_assert(kon::qi::is_function_v<decltype([](int, char) { return 0.0; })>);
+static_assert(kon::qi::is_function_c<int (foo::*)(double, char) const noexcept>);
+static_assert(kon::qi::is_function_c<decltype([](int, char) { return 0.0; })>);
 ```
 
 ## How to build

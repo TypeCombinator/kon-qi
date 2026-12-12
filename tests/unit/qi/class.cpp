@@ -16,7 +16,7 @@ struct foo {
     char c;
 
    public:
-    using member_pointers = kon::qi::value_pack<
+    using member_variables = kon::qi::value_pack<
         &foo::a,
         &foo::b,
         &foo::c
@@ -35,12 +35,12 @@ struct bar : public foo {
         , b{p_b} {
     }
 
-    using member_pointers = kon::qi::value_pack<
+    using member_variables = kon::qi::value_pack<
         &bar::a,
         &bar::b
         //
         >;
-    using parent_types = kon::qi::type_pack<foo>;
+    using parent_classes = kon::qi::type_pack<foo>;
 };
 
 using foo_minfo = kon::qi::reflect_c<foo>;
@@ -80,7 +80,7 @@ namespace {
 
 struct external_child : public foo {
     int d;
-    using member_pointers = kon::qi::value_pack<&external_child::d>;
+    using member_variables = kon::qi::value_pack<&external_child::d>;
 };
 
 } // namespace
@@ -88,7 +88,7 @@ struct external_child : public foo {
 namespace kon::qi {
 template <>
 struct addon_register<external_child> {
-    using parent_types = type_pack<foo>;
+    using parent_classes = type_pack<foo>;
 };
 } // namespace kon::qi
 
@@ -169,3 +169,124 @@ TEST_CASE("class for_each_deeply with inheritance", "[struct]") {
     REQUIRE(foo_b == 2.0);
     REQUIRE(foo_c == 'x');
 }
+
+namespace {
+
+struct base {
+    int x;
+    using member_variables = kon::qi::value_pack<&base::x>;
+};
+
+struct left : base {
+    using member_variables = kon::qi::value_pack<>;
+    using parent_classes = kon::qi::type_pack<base>;
+};
+
+struct right : base {
+    using member_variables = kon::qi::value_pack<>;
+    using parent_classes = kon::qi::type_pack<base>;
+};
+
+struct diamond
+    : left
+    , right {
+    using member_variables = kon::qi::value_pack<>;
+    using parent_classes = kon::qi::type_pack<left, right>;
+};
+
+} // namespace
+
+TEST_CASE("class for_each_deeply with diamond inheritance", "[class]") {
+    diamond obj;
+    static_cast<left &>(obj).x = 1;
+    static_cast<right &>(obj).x = 2;
+
+    // Each path through the diamond reaches its own base sub-object, and the T
+    // template parameter of the callback identifies which path is taken.
+    int left_x = 0;
+    int right_x = 0;
+    kon::qi::reflect_c<diamond>::for_each_deeply(obj, [&]<typename T, std::size_t I>(auto &&m) {
+        if constexpr (std::is_same_v<T, base>) {
+            if (I == 0) {
+                if (&m == &static_cast<left &>(obj).x) {
+                    left_x = m;
+                } else {
+                    right_x = m;
+                }
+            }
+        }
+    });
+
+    REQUIRE(left_x == 1);
+    REQUIRE(right_x == 2);
+}
+
+namespace {
+// An aggregate still uses the member-pointer path as soon as member_variables
+// is declared, so only the listed members are reflected (size() == 1) instead
+// of the two members an automatic scan would find.
+struct aggregate_with_members {
+    int a;
+    double b;
+    using member_variables = kon::qi::value_pack<&aggregate_with_members::a>;
+};
+
+// A non-aggregate without member_variables has no reflect_c specialization.
+struct non_aggregate_no_members {
+    non_aggregate_no_members() = default;
+    int a;
+};
+
+template <typename T>
+concept reflects = requires { typename kon::qi::reflect_c<T>::type; };
+} // namespace
+
+static_assert(kon::qi::reflect_c<aggregate_with_members>::size() == 1);
+static_assert(reflects<aggregate_with_members>);
+static_assert(!reflects<non_aggregate_no_members>);
+
+namespace {
+
+// Base classes with data so the offsets are observable.
+struct first_base {
+    int a;
+};
+
+struct second_base {
+    int b;
+};
+
+struct double_derived
+    : first_base
+    , second_base {
+    int c;
+};
+
+struct virtual_base {
+    int v;
+};
+
+struct virtual_derived : virtual virtual_base {
+    int w;
+};
+
+template <typename Base, typename Derived>
+concept has_base_offset_c = requires { kon::qi::base_offset<Base, Derived>(); };
+
+} // namespace
+
+static_assert(kon::qi::base_offset<first_base, double_derived>() == 0);
+static_assert(kon::qi::base_offset<second_base, double_derived>() == sizeof(first_base));
+static_assert(kon::qi::base_offset<double_derived, double_derived>() == 0);
+
+// An intermediate empty class does not move its base sub-object.
+static_assert(kon::qi::base_offset<base, left>() == 0);
+static_assert(kon::qi::base_offset<base, right>() == 0);
+static_assert(kon::qi::base_offset<left, diamond>() == 0);
+static_assert(kon::qi::base_offset<right, diamond>() == sizeof(left));
+
+// Virtual bases have no compile-time offset.
+static_assert(!has_base_offset_c<virtual_base, virtual_derived>);
+
+// Non-base types are rejected.
+static_assert(!has_base_offset_c<int, double_derived>);

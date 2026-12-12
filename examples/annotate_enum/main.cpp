@@ -29,7 +29,7 @@ struct addon_register<system_error> {
     KON_QI_ADDON_INIT();
 };
 
-static_assert(have_enum_value_ranges<addon_register<system_error>>);
+static_assert(have_enum_value_ranges_c<addon_register<system_error>>);
 } // namespace kon::qi
 
 using minfo = kon::qi::reflect_e<system_error>;

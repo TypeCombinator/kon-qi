@@ -19,7 +19,7 @@ struct point {
     KON_QI_IADDON_INIT();
 };
 
-static_assert(kon::qi::has_struct_count_range<point>);
+static_assert(kon::qi::has_struct_count_range_c<point>);
 #else
 struct point {
     double x;
@@ -39,13 +39,13 @@ struct point {
     };
 };
 
-static_assert(kon::qi::has_struct_count_range<point::addon_register<>>);
+static_assert(kon::qi::has_struct_count_range_c<point::addon_register<>>);
 #endif
 
-using minfo = kon::qi::reflect_s<point>;
+using minfo = kon::qi::reflect_c<point>;
 using addon = minfo::addon_type;
 
-static_assert(kon::qi::has_struct_count_range<addon>);
+static_assert(kon::qi::has_struct_count_range_c<addon>);
 
 using px_addon = addon::of<minfo::addon_tag_t<0>>;
 static_assert(px_addon::size() == 2);
