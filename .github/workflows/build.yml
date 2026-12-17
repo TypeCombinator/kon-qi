@@ -33,6 +33,14 @@ jobs:
       - name: Start developer powershell
         if: matrix.os == 'windows'
         uses: ilammy/msvc-dev-cmd@v1
+      # Workaround for https://github.com/actions/runner-images/issues/15367
+      - name: Use Visual Studio clang-cl
+        if: matrix.toolchain == 'clang-cl'
+        shell: pwsh
+        run: |
+          $clang = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -find 'VC\Tools\Llvm\x64\bin\clang-cl.exe'
+          & $clang --version
+          Split-Path $clang >> $env:GITHUB_PATH
       - name: Configure
         run: |
           pixi run toolchain ${{ matrix.toolchain }} ${{ matrix.build_mode }}
