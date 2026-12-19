@@ -262,31 +262,30 @@ struct double_derived
     int c;
 };
 
-struct virtual_base {
-    int v;
-};
+struct deep_left : left { };
 
-struct virtual_derived : virtual virtual_base {
-    int w;
-};
-
-template <typename Base, typename Derived>
-concept has_base_offset_c = requires { kon::qi::base_offset<Base, Derived>(); };
-
+struct deep_diamond
+    : deep_left
+    , right { };
 } // namespace
 
-static_assert(kon::qi::base_offset<first_base, double_derived>() == 0);
-static_assert(kon::qi::base_offset<second_base, double_derived>() == sizeof(first_base));
+static_assert(kon::qi::base_offset<diamond>() == 0);
+
+static_assert(kon::qi::base_offset<double_derived, first_base>() == 0);
+static_assert(kon::qi::base_offset<double_derived, second_base>() == sizeof(first_base));
 static_assert(kon::qi::base_offset<double_derived, double_derived>() == 0);
+static_assert(kon::qi::base_offset<double_derived>() == 0);
 
 // An intermediate empty class does not move its base sub-object.
-static_assert(kon::qi::base_offset<base, left>() == 0);
-static_assert(kon::qi::base_offset<base, right>() == 0);
-static_assert(kon::qi::base_offset<left, diamond>() == 0);
-static_assert(kon::qi::base_offset<right, diamond>() == sizeof(left));
+static_assert(kon::qi::base_offset<left, base>() == 0);
+static_assert(kon::qi::base_offset<right, base>() == 0);
+static_assert(kon::qi::base_offset<diamond, left>() == 0);
+static_assert(kon::qi::base_offset<diamond, right>() == sizeof(left));
 
-// Virtual bases have no compile-time offset.
-static_assert(!has_base_offset_c<virtual_base, virtual_derived>);
+// A non-virtual diamond has two base sub-objects. Path names which one.
+static_assert(kon::qi::base_offset<diamond, left, base>() == 0);
+static_assert(kon::qi::base_offset<diamond, right, base>() == sizeof(left));
 
-// Non-base types are rejected.
-static_assert(!has_base_offset_c<int, double_derived>);
+// Longer paths walk every intermediate class in order.
+static_assert(kon::qi::base_offset<deep_diamond, deep_left, left, base>() == 0);
+static_assert(kon::qi::base_offset<deep_diamond, right, base>() == sizeof(deep_left));

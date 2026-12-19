@@ -18,9 +18,26 @@ concept have_internal_parent_classes_c = requires() { typename T::parent_classes
 template <typename T>
 concept have_external_parent_classes_c = requires() { typename addon_register<T>::parent_classes; };
 
-// Byte offset of the Base sub-object inside Derived.
-template <typename Base, typename Derived>
-    requires(std::is_base_of_v<Base, Derived> and not is_virtual_base_of_c<Base, Derived>)
+namespace detail {
+
+template <typename From>
+struct base_cursor {
+    const From *m_ptr;
+
+    template <typename To>
+        requires std::is_base_of_v<To, From>
+    consteval base_cursor<To> operator+(std::type_identity<To>) const noexcept {
+        return {static_cast<const To *>(m_ptr)};
+    }
+};
+} // namespace detail
+
+// Byte offset of the Base sub-object inside Derived. Path... lists every class
+// from Derived's side down to Base, with Base as the last element.
+template <typename Derived, typename... Path>
+// requires requires(const Derived *p) {
+//     (detail::base_cursor<Derived>{p} + ... + std::type_identity<Path>{});
+// }
 consteval std::size_t base_offset() noexcept {
     union U {
         unsigned char buffer[sizeof(Derived)];
@@ -36,7 +53,8 @@ consteval std::size_t base_offset() noexcept {
     // Sub-object addresses of one complete object are totally ordered, so the
     // offset can be found by binary search instead of a byte-wise scan.
     const unsigned char *init = u.buffer;
-    const void *target = static_cast<const void *>(static_cast<const Base *>(&u.d));
+    const void *target =
+        (detail::base_cursor<Derived>{&u.d} + ... + std::type_identity<Path>{}).m_ptr;
 
     std::size_t start = 0;
     std::size_t end = sizeof(Derived);

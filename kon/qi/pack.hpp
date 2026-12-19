@@ -68,9 +68,14 @@ inline constexpr auto
     };
 }(make_index_sequence<N>{});
 
-#if __has_builtin(__type_pack_element) and not defined(__clang__)
+#if __has_builtin(__type_pack_element)
+    #if defined(__clang__)
+        #define KON_QI_TYPE_PACK_ELEMENT_ALIAS __type_pack_element
+    #else // For GCC
 template <std::size_t I, typename... Ts>
 using __type_pack_element_alias = __type_pack_element<I, Ts...>;
+        #define KON_QI_TYPE_PACK_ELEMENT_ALIAS __type_pack_element_alias
+    #endif
 #endif
 
 
@@ -82,12 +87,8 @@ struct value_pack {
 
     template <std::size_t I>
     static consteval auto get() noexcept {
-#if __has_builtin(__type_pack_element)
-    #if defined(__clang__)
-        return __type_pack_element<I, value_identity<Vs>...>::value;
-    #else
-        return __type_pack_element_alias<I, value_identity<Vs>...>::value;
-    #endif
+#if defined(KON_QI_TYPE_PACK_ELEMENT_ALIAS)
+        return KON_QI_TYPE_PACK_ELEMENT_ALIAS<I, value_identity<Vs>...>::value;
 #else
         return value_pack_element<I>(Vs...);
 #endif
