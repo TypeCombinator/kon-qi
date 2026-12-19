@@ -12,10 +12,11 @@ static_assert(kon::qi::fun_attr_noexcept == 0b0001);
 static_assert(kon::qi::fun_attr_rref == 0b0010);
 static_assert(kon::qi::fun_attr_lref == 0b0100);
 static_assert(kon::qi::fun_attr_const == 0b1000);
+static_assert(kon::qi::fun_attr_member == 0b10000);
 static_assert(
     (kon::qi::fun_attr_const | kon::qi::fun_attr_lref | kon::qi::fun_attr_rref
-     | kon::qi::fun_attr_noexcept)
-    == 0b1111);
+     | kon::qi::fun_attr_noexcept | kon::qi::fun_attr_member)
+    == 0b11111);
 
 // Free function types.
 using f_void0 = kon::qi::reflect_f<void()>;
@@ -125,7 +126,9 @@ struct s_foo {
                   kon::qi::reflect_f<decltype(&s_foo::_m_)>::args,                                 \
                   kon::qi::type_pack<double>>);                                                    \
     static_assert(kon::qi::reflect_f<decltype(&s_foo::_m_)>::argn == 1);                           \
-    static_assert(kon::qi::reflect_f<decltype(&s_foo::_m_)>::attrs == (_attrs_))
+    static_assert(                                                                                 \
+        kon::qi::reflect_f<decltype(&s_foo::_m_)>::attrs                                           \
+        == ((_attrs_) | kon::qi::fun_attr_member))
 
 QI_FUNCTION_TEST_MEM(m0, 0);
 QI_FUNCTION_TEST_MEM(m1, kon::qi::fun_attr_noexcept);
@@ -153,7 +156,7 @@ static_assert(std::is_same_v<f_mem_noarg::ret, void>);
 static_assert(std::is_same_v<f_mem_noarg::fun, void()>);
 static_assert(std::is_same_v<f_mem_noarg::args, kon::qi::type_pack<>>);
 static_assert(f_mem_noarg::argn == 0);
-static_assert(f_mem_noarg::attrs == 0);
+static_assert(f_mem_noarg::attrs == kon::qi::fun_attr_member);
 
 // Lambdas: operator() is const unless the lambda is mutable.
 using lam = kon::qi::reflect_f<decltype([](int, char) { return 0.0; })>;
@@ -161,21 +164,23 @@ static_assert(std::is_same_v<lam::ret, double>);
 static_assert(std::is_same_v<lam::fun, double(int, char)>);
 static_assert(std::is_same_v<lam::args, kon::qi::type_pack<int, char>>);
 static_assert(lam::argn == 2);
-static_assert(lam::attrs == kon::qi::fun_attr_const);
+static_assert(lam::attrs == (kon::qi::fun_attr_const | kon::qi::fun_attr_member));
 
 using lam_mutable = kon::qi::reflect_f<decltype([](int, char) mutable { return 0.0; })>;
 static_assert(std::is_same_v<lam_mutable::ret, double>);
 static_assert(std::is_same_v<lam_mutable::fun, double(int, char)>);
 static_assert(std::is_same_v<lam_mutable::args, kon::qi::type_pack<int, char>>);
 static_assert(lam_mutable::argn == 2);
-static_assert(lam_mutable::attrs == 0);
+static_assert(lam_mutable::attrs == kon::qi::fun_attr_member);
 
 using lam_noexcept = kon::qi::reflect_f<decltype([](int, char) noexcept { return 0.0; })>;
 static_assert(std::is_same_v<lam_noexcept::ret, double>);
 static_assert(std::is_same_v<lam_noexcept::fun, double(int, char)>);
 static_assert(std::is_same_v<lam_noexcept::args, kon::qi::type_pack<int, char>>);
 static_assert(lam_noexcept::argn == 2);
-static_assert(lam_noexcept::attrs == (kon::qi::fun_attr_const | kon::qi::fun_attr_noexcept));
+static_assert(
+    lam_noexcept::attrs
+    == (kon::qi::fun_attr_const | kon::qi::fun_attr_noexcept | kon::qi::fun_attr_member));
 
 // is_function_c concept: free function types, function pointers, member
 // function pointers, lambdas and functors are functions; other types are not.

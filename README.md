@@ -14,6 +14,7 @@
 - **Annotations**: Attach arbitrary compile-time metadata to enum, struct and class, just like C++26.
 - **Enum reflection with multi-range scanning**: Declare any number of disjoint value ranges to scan, so sparse enums cost almost no extra compile time.
 - **Unified reflection interface**: Reflect non-derived aggregates automatically or register class members manually (private and protected members supported), both providing the same metadata access interface.
+- **Private member access**: Steal pointers to protected and private members without touching the class, so reflection can consume them. Intended for test scenarios.
 - **Optimized aggregate member count scanning**: Use _binary search_ for scanning, and support scanning within a specified range.
 - **Near-zero dependencies**: Only depends on the standard library's `<string_view>`, no `<array>`, no `<tuple>`!
 - **Support multiple compilers**: Tested on GCC, Clang, MSVC, and Clang-CL.
@@ -440,7 +441,8 @@ static_assert(std::is_same_v<minfo::ret, int>);
 static_assert(std::is_same_v<minfo::fun, int(double, char)>);
 static_assert(std::is_same_v<minfo::args, kon::qi::type_pack<double, char>>);
 static_assert(minfo::argn == 2);
-static_assert(minfo::attrs == (kon::qi::fun_attr_const | kon::qi::fun_attr_noexcept));
+static_assert(minfo::attrs
+              == (kon::qi::fun_attr_member | kon::qi::fun_attr_const | kon::qi::fun_attr_noexcept));
 
 // Free functions, function pointers, member function pointers, lambdas and
 // functors all satisfy the concept.

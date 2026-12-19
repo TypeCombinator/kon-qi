@@ -7,29 +7,29 @@
 #define NAME_50B1C3B5_5521_4D01_AB74_4F0AB0278A4E
 #include <string_view>
 #if defined(__GNUC__) || defined(__clang__)
-    #define KON_CURRENT_FUNC __PRETTY_FUNCTION__
+    #define KON_QI_FUN_SIG __PRETTY_FUNCTION__
 #elif defined(_MSC_VER)
-    #define KON_CURRENT_FUNC __FUNCSIG__
+    #define KON_QI_FUN_SIG __FUNCSIG__
 #else
     #include <source_location>
-    #define KON_CURRENT_FUNC std::source_location::current().function_name()
+    #define KON_QI_FUN_SIG std::source_location::current().function_name()
 #endif
 namespace kon {
 //
 namespace qi {
 template <typename T>
-consteval const char *fun_str() noexcept {
-    return KON_CURRENT_FUNC;
+consteval std::basic_string_view<char> signature_of_type() noexcept {
+    return KON_QI_FUN_SIG;
 }
 
-template <auto T>
+template <auto V>
 consteval std::basic_string_view<char> signature_of_nttp() noexcept {
-    return KON_CURRENT_FUNC;
+    return KON_QI_FUN_SIG;
 }
 
 struct type_guider {
     static constexpr std::string_view name{"int"};
-    static constexpr std::string_view fname{fun_str<int>()};
+    static constexpr std::string_view fname{signature_of_type<int>()};
     static constexpr std::size_t offset = fname.find(name);
     static constexpr std::size_t garbage = fname.size() - name.size();
 };
@@ -43,7 +43,7 @@ struct value_guider {
 
 template <typename T>
 consteval std::basic_string_view<char> pretty_type_name() noexcept {
-    std::string_view n{fun_str<T>()};
+    std::string_view n{signature_of_type<T>()};
 #if defined(_MSC_VER) && not defined(__clang__)
     std::string_view n1{n.data() + type_guider::offset, n.size() - type_guider::garbage};
     std::string_view n2 = n1.substr(0, 7);
@@ -60,9 +60,9 @@ consteval std::basic_string_view<char> pretty_type_name() noexcept {
 #endif
 }
 
-template <auto T>
+template <auto V>
 consteval std::basic_string_view<char> pretty_value_name() noexcept {
-    std::string_view n{KON_CURRENT_FUNC};
+    std::string_view n{KON_QI_FUN_SIG};
     return {n.data() + value_guider::offset, n.size() - value_guider::garbage};
 }
 
