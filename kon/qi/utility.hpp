@@ -5,6 +5,7 @@
 
 #ifndef UTILITY_44B17ECA_BB77_47E5_8054_AB3A5CA86A50
 #define UTILITY_44B17ECA_BB77_47E5_8054_AB3A5CA86A50
+#include <type_traits>
 
 #define KON_QI_FFWD(...)    static_cast<decltype(__VA_ARGS__) &&>(__VA_ARGS__)
 
@@ -17,6 +18,30 @@ template <auto V>
 struct value_identity {
     static constexpr auto value = V;
 };
+
+#if defined(_MSC_VER) and not defined(__clang__)
+template <class, class>
+constexpr bool is_same_v = false;
+template <class T>
+constexpr bool is_same_v<T, T> = true;
+#else
+template <class T0, class T1>
+constexpr bool is_same_v = __is_same(T0, T1);
+#endif
+
+namespace detail {
+// cv-qualifiers are ignored on function types, so `const T` names the same
+// type as `T` only for functions. References ignore cv as well, and cv-qualified
+// arrays keep their cv, so both are excluded explicitly.
+template <typename T>
+concept is_function_type_c = is_same_v<const T, T> and not std::is_reference_v<T>
+                         and not std::is_const_v<T> and not std::is_volatile_v<T>;
+} // namespace detail
+
+// True when T is an object type, namely not a function, reference or void.
+template <typename T>
+concept is_object_c =
+    not detail::is_function_type_c<T> and not std::is_reference_v<T> and not std::is_void_v<T>;
 
 template <typename T>
 concept is_enum_c = __is_enum(T);

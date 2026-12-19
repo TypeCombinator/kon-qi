@@ -8,10 +8,9 @@
 // which is what lets `&T::member` name a protected or private member at namespace scope.
 //
 // WARNING: this deliberately defeats access control and can steal both protected and private
-// members. It is a hack, because nothing diagnoses a misspelled or removed member and it leans
-// on obscure corners of the language. GCC reports the friend declaration with
-// -Wnon-template-friend. Prefer using it in test scenarios only and be cautious in any other
-// scenario.
+// members. It is a hack, because it leans on obscure corners of the language. GCC reports the
+// friend declaration with -Wnon-template-friend. Prefer using it in test scenarios only and be
+// cautious in any other scenario.
 
 #ifndef PRIVATE_09B32BEF_FF27_43E3_A694_2E4EEEE00FEB
 #define PRIVATE_09B32BEF_FF27_43E3_A694_2E4EEEE00FEB

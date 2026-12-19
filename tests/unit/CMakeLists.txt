@@ -13,6 +13,7 @@ add_executable(kon_qi_tests
     qi/class.cpp
     qi/class_struct.cpp
     qi/utility.cpp
+    qi/variable.cpp
     qi/addon_enum.cpp
     qi/addon_struct.cpp
     qi/addon_class.cpp

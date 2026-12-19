@@ -13,13 +13,12 @@
 
 - **Annotations**: Attach arbitrary compile-time metadata to enum, struct and class, just like C++26.
 - **Enum reflection with multi-range scanning**: Declare any number of disjoint value ranges to scan, so sparse enums cost almost no extra compile time.
-- **Unified reflection interface**: Reflect non-derived aggregates automatically or register class members manually (private and protected members supported), both providing the same metadata access interface.
-- **Private member access**: Steal pointers to protected and private members without touching the class, so reflection can consume them. Intended for test scenarios.
+- **Hybrid mode**: Supports not only aggregate type reflection, but also non-aggregate types, providing a unified metadata access interface.
 - **Optimized aggregate member count scanning**: Use _binary search_ for scanning, and support scanning within a specified range.
 - **Near-zero dependencies**: Only depends on the standard library's `<string_view>`, no `<array>`, no `<tuple>`!
 - **Support multiple compilers**: Tested on GCC, Clang, MSVC, and Clang-CL.
-- **Function signature traits**: Extract return type, argument pack, and cv/ref/noexcept qualifiers from any function type.
-- **Only a few macros**: Macros are only needed when annotations are required, and these macros are only intended to reduce boilerplate code, so they are not mandatory either.
+- **Function reflection**: Extract the function name, return type, argument pack, and cv/ref/noexcept qualifiers from any function type.
+- **Private member access**: Steal non-public members without touching the class. Intended for test scenarios.
 
 ## Examples
 
@@ -51,7 +50,6 @@ static_assert(minfo::to_name(static_cast<color>(10), "invalid") == std::string_v
 ```c++
 #include <kon/qi/struct.hpp>
 
-// Only aggregate types are supported.
 struct point {
     double x;
     double y;
@@ -78,89 +76,64 @@ static_assert(minfo::member_offset<1>() == 8);
 static_assert(minfo::member_offset<2>() == 16);
 ```
 
-Struct reflection also provides `for_each` and `for_each_deeply` with the same callback signature as class reflection; `for_each_deeply` visits only the struct's own members because an aggregate with base classes cannot be decomposed.
-
 #### Class
 
-Unlike struct reflection, class reflection is driven by an explicit list of member variables, so it supports non-aggregate types, including classes with private members. The list only covers the class's own members; base classes are declared separately with `parent_classes`.
+Unlike struct reflection, class reflection is driven by an explicit list of member variables, so it supports non-aggregate types, including classes with private members. The list only covers the class's own members, base classes are declared separately with `parent_classes`.
 
 ```c++
 #include <kon/qi/class.hpp>
 
 struct animal {
-    constexpr animal(int p_legs, double p_weight) noexcept
-        : legs{p_legs}
-        , weight{p_weight} {
-    }
-
-    int legs;
+    int legs{4};
 
    private:
-    double weight;
+    double weight{12.5};
 
    public:
-    // member_variables lists the members of this class only,
-    // and may name private members.
     using member_variables = kon::qi::value_pack<&animal::legs, &animal::weight>;
 };
 
 struct dog : animal {
-    constexpr dog(int p_legs, double p_animal_weight, double p_dog_weight) noexcept
-        : animal{p_legs, p_animal_weight}
-        , weight{p_dog_weight} {
-    }
+    double weight{20.5};
 
-    // Shadows animal::weight; the T template parameter of the for_each
-    // callback tells the two members apart.
-    double weight;
-
-   public:
     using member_variables = kon::qi::value_pack<&dog::weight>;
-
-    // Direct base classes, consumed by for_each_deeply.
     using parent_classes = kon::qi::type_pack<animal>;
 };
 
 using animal_minfo = kon::qi::reflect_c<animal>;
 using dog_minfo = kon::qi::reflect_c<dog>;
 
-// size() counts the class's own members only; base members are not included.
 static_assert(animal_minfo::size() == 2);
 static_assert(dog_minfo::size() == 1);
-
 static_assert(animal_minfo::member_name<0>() == std::string_view{"legs"});
-static_assert(dog_minfo::member_index("weight") == 0);
-// Base members are not searched.
 static_assert(dog_minfo::member_index("legs") == std::string_view::npos);
 
-// Offsets are computed within the complete derived object.
 static_assert(animal_minfo::member_offset<1>() == 8);
 static_assert(dog_minfo::member_offset<0>() == 16);
 
-// member_get applies the member pointer, so base reflection accepts a derived
-// object through the usual derived-to-base conversion.
-constexpr dog rex{4, 12.5, 20.5};
+constexpr dog rex{};
 static_assert(animal_minfo::member_get<0>(rex) == 4);
 static_assert(dog_minfo::member_get<0>(rex) == 20.5);
 
-// for_each visits the class's own members only. The T template parameter of
-// the callback identifies the class that declared the member.
-dog_minfo::for_each(rex, []<typename T, std::size_t I>(auto&& m) {
-    static_assert(std::is_same_v<T, dog>);
-});
-
-// for_each_deeply also visits the members of every class in parent_classes,
-// recursively. T tells the shadowing dog::weight and animal::weight apart.
-dog_minfo::for_each_deeply(rex, []<typename T, std::size_t I>(auto&& m) {
-    if constexpr (std::is_same_v<T, dog>) {
-        // m is dog::weight
-    } else {
-        static_assert(std::is_same_v<T, animal>);
-    }
-});
+static_assert([] {
+    dog_minfo::for_each_deeply(rex, []<typename T, std::size_t I>(auto&&) {
+        constexpr std::string_view name = kon::qi::reflect_c<T>::template member_name<I>();
+        if constexpr (std::is_same_v<T, dog>) {
+            static_assert(I == 0);
+            static_assert(name == "weight");
+        } else {
+            static_assert(std::is_same_v<T, animal>);
+            if constexpr (I == 0) {
+                static_assert(name == "legs");
+            } else {
+                static_assert(I == 1);
+                static_assert(name == "weight");
+            }
+        }
+    });
+    return true;
+}());
 ```
-
-> A non-virtual diamond works: each path reaches its own base sub-object. A virtual diamond does not, because the shared virtual base would be visited once per path even though it has a single sub-object. Every class in an inheritance hierarchy must declare its own `parent_classes`, even if it is empty, because the alias would otherwise be inherited from a base class and `for_each_deeply` would silently skip intermediate classes.
 
 ### Annotation
 
@@ -426,7 +399,7 @@ static_assert(kon::qi::offset_of(&foo::b) == 4);
 static_assert(kon::qi::offset_of(&foo::c) == 8);
 ```
 
-#### Function signature
+#### Function
 
 ```c++
 #include <kon/qi/function.hpp>
@@ -444,10 +417,72 @@ static_assert(minfo::argn == 2);
 static_assert(minfo::attrs
               == (kon::qi::fun_attr_member | kon::qi::fun_attr_const | kon::qi::fun_attr_noexcept));
 
-// Free functions, function pointers, member function pointers, lambdas and
-// functors all satisfy the concept.
 static_assert(kon::qi::is_function_c<int (foo::*)(double, char) const noexcept>);
 static_assert(kon::qi::is_function_c<decltype([](int, char) { return 0.0; })>);
+```
+
+#### Private member access
+
+`private.hpp` injects a hidden friend that hands back pointers to non-public members. Reflection can then consume that pack, so a class can be reflected without adding `member_variables` or relaxing its access specifiers.
+
+```c++
+#include <kon/qi/class.hpp>
+#include <kon/qi/private.hpp>
+
+struct config {
+   private:
+    int debug{1};
+    char mode{'a'};
+};
+
+namespace kon::qi {
+template struct private_access_push<config, &config::debug, &config::mode>;
+} // namespace kon::qi
+
+namespace kon::qi {
+template <>
+struct addon_register<config> {
+    using member_variables =
+        decltype(kon_qi_private_access_pull(private_access_key<config>{}));
+};
+} // namespace kon::qi
+
+using config_minfo = kon::qi::reflect_c<config>;
+
+static_assert(config_minfo::size() == 2);
+static_assert(config_minfo::member_name<0>() == std::string_view{"debug"});
+static_assert(config_minfo::member_get<0>(config{}) == 1);
+static_assert(config_minfo::member_get<1>(config{}) == 'a');
+```
+
+> [!WARNING]
+> This deliberately defeats access control and can steal both protected and private members. The technique leans on obscure corners of the language, so prefer it in test scenarios only and be cautious in any other scenario.
+
+#### Variable
+
+`variable_name` returns the name of a variable referenced by a non-type template argument. Enclosing scopes and template arguments are stripped.
+
+```c++
+#include <kon/qi/variable.hpp>
+
+int global_value{};
+
+namespace ns {
+
+struct config {
+    static int count;
+};
+
+int config::count{};
+
+template <typename T, int N>
+T value{};
+
+} // namespace ns
+
+static_assert(kon::qi::variable_name<&global_value>() == std::string_view{"global_value"});
+static_assert(kon::qi::variable_name<&ns::config::count>() == std::string_view{"count"});
+static_assert(kon::qi::variable_name<&ns::value<int, 3>>() == std::string_view{"value"});
 ```
 
 ## How to build

@@ -102,6 +102,24 @@ static_assert(std::is_same_v<
               decltype(forward_inheritance<derived>::invoke(std::declval<derived const &&>())),
               derived const &&>);
 
+// is_object_c
+static_assert(kon::qi::is_object_c<int>);
+static_assert(kon::qi::is_object_c<const int>);
+static_assert(kon::qi::is_object_c<volatile int>);
+static_assert(kon::qi::is_object_c<int[3]>);
+static_assert(kon::qi::is_object_c<const int[3]>);
+static_assert(kon::qi::is_object_c<int[]>);
+static_assert(kon::qi::is_object_c<int *>);
+static_assert(kon::qi::is_object_c<base>);
+static_assert(!kon::qi::is_object_c<void>);
+static_assert(!kon::qi::is_object_c<const void>);
+static_assert(!kon::qi::is_object_c<int &>);
+static_assert(!kon::qi::is_object_c<int &&>);
+static_assert(!kon::qi::is_object_c<void()>);
+static_assert(!kon::qi::is_object_c<int(double) noexcept>);
+static_assert(!kon::qi::is_object_c<int() const>);
+static_assert(!kon::qi::is_object_c<int() &>);
+
 // is_unscoped_enum_c
 static_assert(kon::qi::is_unscoped_enum_c<unscoped_enum>);
 static_assert(kon::qi::is_unscoped_enum_c<unscoped_enum_fixed>);

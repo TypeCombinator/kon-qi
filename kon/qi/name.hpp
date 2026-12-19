@@ -74,6 +74,29 @@ constexpr std::string_view pretty_name_prefix(std::string_view v) noexcept {
     // A name declared in the global namespace has no scope to strip.
     return {};
 }
+
+namespace detail {
+// Strips a trailing template argument list by matching angle brackets.
+consteval std::string_view strip_template_suffix(std::string_view str) noexcept {
+    const char *first = str.data();
+    const char *last = first + str.size() - 1;
+    std::size_t depth = 0;
+    char c;
+    for (; last > first; last--) {
+        c = *last;
+        if (c == '>') {
+            depth++;
+        } else if (c == '<') {
+            depth--;
+            if (depth == 0) {
+                return {first, static_cast<std::size_t>(last - first)};
+            }
+        }
+    }
+    return str;
+}
+} // namespace detail
+
 } // namespace qi
 } // namespace kon
 #endif // name.hpp

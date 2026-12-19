@@ -96,26 +96,6 @@ KON_QI_REFLECT_MEM_FUN(const && noexcept, 0b1011);
 template <typename T>
 concept is_function_c = requires { typename reflect_f<T>::fun; };
 
-// Strips a trailing template argument list by matching angle brackets.
-consteval std::string_view remove_template_parameter_suffix(std::string_view str) noexcept {
-    const char *first = str.data();
-    const char *last = first + str.size() - 1;
-    std::size_t depth = 0;
-    char c;
-    for (; last > first; last--) {
-        c = *last;
-        if (c == '>') {
-            depth++;
-        } else if (c == '<') {
-            depth--;
-            if (depth == 0) {
-                return {first, static_cast<std::size_t>(last - first)};
-            }
-        }
-    }
-    return str;
-}
-
 // Extracts the name of the function referenced by V, stripping enclosing
 // scopes and trailing template arguments, so `ns::tf<int>` becomes `tf`.
 //
@@ -177,7 +157,7 @@ consteval std::string_view function_name() noexcept {
 #endif
 #if not defined(__clang__)
     if (vn.back() == '>') {
-        vn = remove_template_parameter_suffix(vn);
+        vn = detail::strip_template_suffix(vn);
     }
 #endif
     std::size_t offset = vn.rfind(':');
