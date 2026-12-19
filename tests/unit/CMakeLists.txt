@@ -7,6 +7,7 @@ add_executable(kon_qi_tests
     qi/enum.cpp
     qi/function.cpp
     qi/member.cpp
+    qi/private.cpp
     qi/struct.cpp
     qi/class.cpp
     qi/class_struct.cpp

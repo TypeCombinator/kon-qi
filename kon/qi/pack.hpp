@@ -68,6 +68,12 @@ inline constexpr auto
     };
 }(make_index_sequence<N>{});
 
+#if __has_builtin(__type_pack_element) and not defined(__clang__)
+template <std::size_t I, typename... Ts>
+using __type_pack_element_alias = __type_pack_element<I, Ts...>;
+#endif
+
+
 template <auto... Vs>
 struct value_pack {
     static consteval std::size_t size() noexcept {
@@ -76,7 +82,15 @@ struct value_pack {
 
     template <std::size_t I>
     static consteval auto get() noexcept {
+#if __has_builtin(__type_pack_element)
+    #if defined(__clang__)
+        return __type_pack_element<I, value_identity<Vs>...>::value;
+    #else
+        return __type_pack_element_alias<I, value_identity<Vs>...>::value;
+    #endif
+#else
         return value_pack_element<I>(Vs...);
+#endif
     }
 
     static constexpr decltype(auto) visit(auto&& fun, auto&&... args) noexcept {

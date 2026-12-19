@@ -13,6 +13,11 @@
 namespace kon {
 //
 namespace qi {
+template <auto V>
+struct value_identity {
+    static constexpr auto value = V;
+};
+
 template <typename T>
 concept is_enum_c = __is_enum(T);
 

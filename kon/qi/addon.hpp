@@ -12,16 +12,6 @@
 
     // Inline addon for the struct member.
     #if defined(_MSC_VER) && not defined(__clang__)
-namespace kon {
-//
-namespace qi {
-template <auto V>
-struct value_identity {
-    static constexpr auto value = V;
-};
-} // namespace qi
-} // namespace kon
-
         #define KON_QI_IADDON_MI(_m_, _init_, ...)                                                 \
             _m_ KON_QI_UNPAREN _init_;                                                             \
             template <typename AHT>                                                                \
