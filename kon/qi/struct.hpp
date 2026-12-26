@@ -268,6 +268,17 @@ struct reflect_c<T> {
         return detail::mvisit(size_constant<sm_size>{}, KON_QI_FFWD1(obj), value_pack_element<I>);
     }
 
+    template <fixed_string Name>
+    static constexpr auto&& member_get(auto&& obj) noexcept {
+        constexpr std::size_t index = member_index({Name.m_data, Name.size()});
+        if constexpr (index != std::string_view::npos) {
+            return member_get<index>(KON_QI_FFWD1(obj));
+        } else {
+            static_assert(index != std::string_view::npos, "Invalid member name!");
+            return KON_QI_FFWD1(obj);
+        }
+    }
+
     template <std::size_t I>
     using member_type = std::remove_cvref_t<decltype(member_get<I>(std::declval<T>()))>;
 

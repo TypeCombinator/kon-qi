@@ -119,6 +119,10 @@ TEST_CASE("struct basic", "[struct]") {
     REQUIRE(c == 0.1);
     a = 0x321;
     b = 'y';
+    REQUIRE(s_foo3_minfo::member_get<"a">(obj) == 0x321);
+    REQUIRE(s_foo3_minfo::member_get<"b">(obj) == 'y');
+    REQUIRE(s_foo3_minfo::member_get<"c">(obj) == 0.1);
+
     REQUIRE(s_foo3_minfo::member_get<0>(obj) == 0x321);
     REQUIRE(s_foo3_minfo::member_get<1>(obj) == 'y');
     REQUIRE(s_foo3_minfo::member_get<2>(obj) == 0.1);

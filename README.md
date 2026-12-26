@@ -451,8 +451,8 @@ using config_minfo = kon::qi::reflect_c<config>;
 
 static_assert(config_minfo::size() == 2);
 static_assert(config_minfo::member_name<0>() == std::string_view{"debug"});
-static_assert(config_minfo::member_get<0>(config{}) == 1);
-static_assert(config_minfo::member_get<1>(config{}) == 'a');
+static_assert(config_minfo::member_get<"debug">(config{}) == 1);
+static_assert(config_minfo::member_get<"mode">(config{}) == 'a');
 ```
 
 > [!WARNING]

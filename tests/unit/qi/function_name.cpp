@@ -146,14 +146,13 @@ static_assert(
 
 // operator() is reported verbatim.
 #if defined(_MSC_VER) && not defined(__clang__)
-static_assert(
-    kon::qi::function_name<&qi_function_name_test::host::operator()>()
-    == std::string_view{"operator ()"});
+constexpr std::string_view operator_call_name{"operator ()"};
 #else
-static_assert(
-    kon::qi::function_name<&qi_function_name_test::host::operator()>()
-    == std::string_view{"operator()"});
+constexpr std::string_view operator_call_name{"operator()"};
 #endif
+
+static_assert(
+    kon::qi::function_name<&qi_function_name_test::host::operator()>() == operator_call_name);
 
 // Lambda call operators follow the same rule as member operator().
 namespace qi_function_name_test {
@@ -170,27 +169,15 @@ constexpr auto lam_generic = [](auto x) -> decltype(x) {
 
 } // namespace qi_function_name_test
 
-#if defined(_MSC_VER) && not defined(__clang__)
 static_assert(
     kon::qi::function_name<&decltype(qi_function_name_test::lam_plain)::operator()>()
-    == std::string_view{"operator ()"});
+    == operator_call_name);
 static_assert(
     kon::qi::function_name<&decltype(qi_function_name_test::lam_mut)::operator()>()
-    == std::string_view{"operator ()"});
+    == operator_call_name);
 static_assert(
     kon::qi::function_name<&decltype(qi_function_name_test::lam_generic)::operator()<int>>()
-    == std::string_view{"operator ()"});
-#else
-static_assert(
-    kon::qi::function_name<&decltype(qi_function_name_test::lam_plain)::operator()>()
-    == std::string_view{"operator()"});
-static_assert(
-    kon::qi::function_name<&decltype(qi_function_name_test::lam_mut)::operator()>()
-    == std::string_view{"operator()"});
-static_assert(
-    kon::qi::function_name<&decltype(qi_function_name_test::lam_generic)::operator()<int>>()
-    == std::string_view{"operator()"});
-#endif
+    == operator_call_name);
 
 // Nested classes and class templates strip their enclosing scopes.
 static_assert(

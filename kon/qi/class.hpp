@@ -195,6 +195,17 @@ struct reflect_c<T> {
         return KON_QI_FFWD1(obj).*(sm_mptrs.template get<I>());
     }
 
+    template <fixed_string Name>
+    static constexpr auto &&member_get(auto &&obj) noexcept {
+        constexpr std::size_t index = member_index({Name.m_data, Name.size()});
+        if constexpr (index != std::string_view::npos) {
+            return KON_QI_FFWD1(obj).*(sm_mptrs.template get<index>());
+        } else {
+            static_assert(index != std::string_view::npos, "Invalid member name!");
+            return KON_QI_FFWD1(obj);
+        }
+    }
+
     template <std::size_t I>
     using member_type = member_pointer_access<sm_mptrs.template get<I>()>::member_type;
 

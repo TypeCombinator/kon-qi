@@ -91,6 +91,27 @@ template <typename T>
 concept is_unscoped_enum_c = is_enum_c<T> && requires(T e, void (*f)(int)) { f(e); };
 #endif
 
+template <std::size_t N>
+struct fixed_string {
+    char m_data[N];
+    static constexpr std::size_t m_size{N - 1};
+
+    constexpr fixed_string(char const (&str)[N]) noexcept {
+#if defined(__clang__)
+        __builtin_memcpy(m_data, str, N);
+#else
+        for (std::size_t i{}; i < N; ++i) {
+            m_data[i] = str[i];
+        }
+#endif
+    }
+
+    [[nodiscard]]
+    constexpr std::size_t size() const noexcept {
+        return m_size;
+    }
+};
+
 template <typename To, typename From = To>
 struct forward_inheritance {
     static constexpr To &invoke(From &obj) noexcept {

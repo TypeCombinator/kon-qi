@@ -111,15 +111,15 @@ concept is_function_c = requires { typename reflect_f<T>::fun; };
 template <auto V>
 consteval std::string_view function_name() noexcept {
 #if not defined(_MSC_VER) || defined(__clang__)
-    std::string_view vn = pretty_value_name<V>();
+    std::string_view vn{pretty_value_name<V>()};
     if (vn[0] == '&') {
         vn.remove_prefix(1);
     }
 #else
-    std::string_view vn = signature_of_nttp<V>();
+    std::string_view vn{signature_of_nttp<V>()};
     vn.remove_prefix(value_guider::offset);
 
-    std::string_view tn = signature_of_type<decltype(V)>();
+    std::string_view tn{signature_of_type<decltype(V)>()};
     tn.remove_prefix(type_guider::offset);
 
     const char *vs = vn.data();
