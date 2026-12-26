@@ -1,0 +1,37 @@
+version = 1
+
+# SPDX-FileCopyrightText: 2026 TypeCombinator <typecombinator@foxmail.com>
+# SPDX-License-Identifier: MPL-2.0
+
+[[annotations]]
+path = [
+  ".clang-format",
+  ".gitattributes",
+  ".gitignore",
+  ".github/**",
+  ".vscode/**",
+  "CMakeLists.txt",
+  "README.md",
+  "cmake/**",
+  "pixi.lock",
+  "pixi.toml",
+  "ruff.toml",
+  "scripts/**",
+  "terminal/**",
+]
+SPDX-FileCopyrightText = "2026 TypeCombinator <typecombinator@foxmail.com>"
+SPDX-License-Identifier = "MPL-2.0"
+
+# Generated macro files do not carry inline license headers.
+[[annotations]]
+path = ["kon/qi/detail/**"]
+SPDX-FileCopyrightText = "2026 TypeCombinator <typecombinator@foxmail.com>"
+SPDX-License-Identifier = "MPL-2.0"
+
+# value_pack_element is adapted from Kris Jusiak's qlibs/reflect (MIT); its
+# license notice is also kept in the file header below the MPL-2.0 header.
+[[annotations]]
+path = "kon/qi/pack.hpp"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2024 Kris Jusiak <kris@jusiak.net>"
+SPDX-License-Identifier = "MIT"
