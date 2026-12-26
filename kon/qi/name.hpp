@@ -7,9 +7,9 @@
 #define NAME_50B1C3B5_5521_4D01_AB74_4F0AB0278A4E
 #include <string_view>
 #if defined(__GNUC__) || defined(__clang__)
-    #define KON_QI_FUN_SIG __PRETTY_FUNCTION__
+    #define KON_QI_FUN_SIG __PRETTY_FUNCTION__, sizeof(__PRETTY_FUNCTION__) - 1
 #elif defined(_MSC_VER)
-    #define KON_QI_FUN_SIG __FUNCSIG__
+    #define KON_QI_FUN_SIG __FUNCSIG__, sizeof(__FUNCSIG__) - 1
 #else
     #include <source_location>
     #define KON_QI_FUN_SIG std::source_location::current().function_name()
@@ -19,12 +19,12 @@ namespace kon {
 namespace qi {
 template <typename T>
 consteval std::basic_string_view<char> signature_of_type() noexcept {
-    return KON_QI_FUN_SIG;
+    return {KON_QI_FUN_SIG};
 }
 
 template <auto V>
 consteval std::basic_string_view<char> signature_of_nttp() noexcept {
-    return KON_QI_FUN_SIG;
+    return {KON_QI_FUN_SIG};
 }
 
 struct type_guider {
