@@ -11,6 +11,18 @@
 namespace kon {
 //
 namespace qi {
+#if defined(__clang__)
+namespace detail {
+// Anonymous namespace enum prefix.
+inline constexpr std::string_view ans_enum_prefix{"anonymous "};
+
+consteval bool is_ans_enum(const char* s, std::size_t s_size) noexcept {
+    std::size_t prefix_size = ans_enum_prefix.size();
+    return s_size > prefix_size && __builtin_memcmp(s, ans_enum_prefix.data(), prefix_size) == 0;
+}
+} // namespace detail
+#endif
+
 template <std::size_t N, typename ET>
 struct enum_information {
     using utype = std::underlying_type_t<ET>;
@@ -82,9 +94,10 @@ struct enum_information_maker {
         std::size_t size = enum_info.m_size;
         for (std::size_t i{}; i < space; i++) {
             std::string_view name = pnames[i];
-            if (!name.starts_with('(')
+            const char* pname = name.data();
+            if (*pname != '('
 #if defined(__clang__)
-                || name.starts_with("(anonymous ")
+                || detail::is_ans_enum(pname + 1, name.size() - 1)
 #endif
             ) {
                 if (size == 0) {
@@ -232,6 +245,24 @@ struct reflect_e {
         return static_cast<ET>(sm_info.m_values[rank]);
     }
 };
+
+// Extracts the name of the enumerator V, stripping enclosing scopes, so
+// `ns::color::red` becomes `red`.
+//
+// Notice:
+// - V must be a valid enumerator of its enum, since a cast value has no
+//   name and yields an implementation-specific string.
+template <auto V>
+    requires is_enum_c<decltype(V)>
+consteval std::string_view enum_value_name() noexcept {
+    std::string_view vn = pretty_value_name<V>();
+    std::size_t offset = vn.rfind(':');
+    if (offset != std::string_view::npos) {
+        offset += 1;
+        return std::string_view{vn.data() + offset, vn.size() - offset};
+    }
+    return vn;
+}
 } // namespace qi
 } // namespace kon
 #endif // enum.hpp

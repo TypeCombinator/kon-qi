@@ -21,6 +21,9 @@ enum class e_foo {
 using e_foo_infos = kon::qi::reflect_e<e_foo>;
 static_assert(!e_foo_infos::is_continuous());
 static_assert(e_foo_infos::size() == 3);
+static_assert(kon::qi::enum_value_name<e_foo::v0>() == std::string_view{"v0"});
+static_assert(kon::qi::enum_value_name<e_foo::v1>() == std::string_view{"v1"});
+static_assert(kon::qi::enum_value_name<e_foo::v2>() == std::string_view{"v2"});
 static_assert(e_foo_infos::to_name(e_foo::v2) == std::string_view{"v2"});
 static_assert(e_foo_infos::to_name(e_foo::v1) == std::string_view{"v1"});
 static_assert(e_foo_infos::to_name(e_foo::v2) == std::string_view{"v2"});
@@ -101,6 +104,8 @@ enum ue_baz {
 using ue_foo_infos = kon::qi::reflect_e<ue_foo>;
 static_assert(ue_foo_infos::is_continuous());
 static_assert(ue_foo_infos::size() == 2);
+static_assert(kon::qi::enum_value_name<ue_foo_a>() == std::string_view{"ue_foo_a"});
+static_assert(kon::qi::enum_value_name<ue_foo_b>() == std::string_view{"ue_foo_b"});
 static_assert(ue_foo_infos::to_name(ue_foo_a) == std::string_view{"ue_foo_a"});
 static_assert(ue_foo_infos::to_name(ue_foo_b) == std::string_view{"ue_foo_b"});
 static_assert(ue_foo_infos::to_rank("ue_foo_a") == 0);
@@ -141,6 +146,9 @@ struct ue_holder {
 using ue_nested_infos = kon::qi::reflect_e<ue_holder::ue_nested>;
 static_assert(!ue_nested_infos::is_continuous());
 static_assert(ue_nested_infos::size() == 3);
+static_assert(kon::qi::enum_value_name<ue_holder::ue_nested_a>() == std::string_view{"ue_nested_a"});
+static_assert(kon::qi::enum_value_name<ue_holder::ue_nested_b>() == std::string_view{"ue_nested_b"});
+static_assert(kon::qi::enum_value_name<ue_holder::ue_nested_c>() == std::string_view{"ue_nested_c"});
 static_assert(ue_nested_infos::min() == ue_holder::ue_nested_a);
 static_assert(ue_nested_infos::max() == ue_holder::ue_nested_c);
 static_assert(ue_nested_infos::to_name(ue_holder::ue_nested_a) == std::string_view{"ue_nested_a"});
@@ -265,6 +273,12 @@ enum qi_enum_global_unscoped {
 using qi_enum_global_unscoped_infos = kon::qi::reflect_e<qi_enum_global_unscoped>;
 static_assert(!qi_enum_global_unscoped_infos::is_continuous());
 static_assert(qi_enum_global_unscoped_infos::size() == 2);
+static_assert(
+    kon::qi::enum_value_name<qi_enum_global_unscoped_a>()
+    == std::string_view{"qi_enum_global_unscoped_a"});
+static_assert(
+    kon::qi::enum_value_name<qi_enum_global_unscoped_b>()
+    == std::string_view{"qi_enum_global_unscoped_b"});
 static_assert(qi_enum_global_unscoped_infos::min() == qi_enum_global_unscoped_a);
 static_assert(qi_enum_global_unscoped_infos::max() == qi_enum_global_unscoped_b);
 static_assert(
@@ -299,6 +313,14 @@ using qi_enum_template_nested_infos =
     kon::qi::reflect_e<qi_enum_template_holder<int>::qi_enum_template_nested>;
 static_assert(!qi_enum_template_nested_infos::is_continuous());
 static_assert(qi_enum_template_nested_infos::size() == 2);
+static_assert(
+    kon::qi::enum_value_name<
+        qi_enum_template_holder<int>::qi_enum_template_nested::qi_enum_template_nested_a>()
+    == std::string_view{"qi_enum_template_nested_a"});
+static_assert(
+    kon::qi::enum_value_name<
+        qi_enum_template_holder<int>::qi_enum_template_nested::qi_enum_template_nested_b>()
+    == std::string_view{"qi_enum_template_nested_b"});
 static_assert(
     qi_enum_template_nested_infos::min()
     == qi_enum_template_holder<int>::qi_enum_template_nested::qi_enum_template_nested_a);
