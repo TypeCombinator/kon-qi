@@ -9,11 +9,26 @@
 #include <utility>
 
 namespace {
+struct payload {
+    int value;
+};
 
-static int free_variable = 0;
+static payload free_variable{};
 
 static_assert(kon::qi::variable_name<&free_variable>() == std::string_view{"free_variable"});
 
+
+// Nested subobject names such as `free_variable.value` are not reliably
+// supported because each compiler prints them differently, so only the
+// compiler-specific raw output is asserted here.
+#if defined(__clang__)
+static_assert(
+    kon::qi::variable_name<&free_variable.value>() == std::string_view{"free_variable.value"});
+#elif defined(__GNUC__)
+static_assert(kon::qi::variable_name<&free_variable.value>() == std::string_view{"value"});
+#else // defined(_MSC_VER)
+static_assert(kon::qi::variable_name<&free_variable.value>() == std::string_view{"free_variable."});
+#endif
 } // namespace
 
 int qi_variable_name_test_global_var = 0;
@@ -29,10 +44,6 @@ namespace inner {
 int nested_var = 0;
 
 } // namespace inner
-
-struct payload {
-    int value;
-};
 
 struct host {
     static int static_var;
