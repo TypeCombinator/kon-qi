@@ -16,9 +16,9 @@ struct point {
 namespace kon::qi {
 template <>
 struct addon_register<point> {
-    using addon_host_type = point;
+    using kon_qi_host_type = point;
     // Specify the range of the number of struct members.
-    static constexpr std::size_t count_range[2] = {0, 5};
+    static constexpr std::size_t kon_qi_count_range[2] = {0, 5};
 
     KON_QI_ADDON_M(x, 10, 'X');
     KON_QI_ADDON_M(y, 20);

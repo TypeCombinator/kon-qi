@@ -38,7 +38,7 @@ static_assert(foo{}.*(foo_members.get<3>()) == 200);
 namespace kon::qi {
 template <>
 struct addon_register<foo> {
-    using member_variables =
+    using kon_qi_member_variables =
         decltype(kon_qi_private_access_pull(kon::qi::private_access_key<foo>{}));
 };
 } // namespace kon::qi

@@ -20,13 +20,13 @@ enum class permission : unsigned char {
 namespace kon::qi {
 template <>
 struct addon_register<permission> {
-    using addon_host_type = permission;
+    using kon_qi_host_type = permission;
     // Specify the scan ranges.
-    static constexpr int value_ranges[][2] = {
-        KON_QI_ENUM_POINT_RANGE(addon_host_type::read),
-        KON_QI_ENUM_POINT_RANGE(addon_host_type::write),
-        KON_QI_ENUM_POINT_RANGE(addon_host_type::execute),
-        KON_QI_ENUM_POINT_RANGE(addon_host_type::all),
+    static constexpr int kon_qi_value_ranges[][2] = {
+        KON_QI_ENUM_POINT_RANGE(kon_qi_host_type::read),
+        KON_QI_ENUM_POINT_RANGE(kon_qi_host_type::write),
+        KON_QI_ENUM_POINT_RANGE(kon_qi_host_type::execute),
+        KON_QI_ENUM_POINT_RANGE(kon_qi_host_type::all),
     };
 };
 } // namespace kon::qi

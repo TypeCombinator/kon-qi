@@ -17,9 +17,9 @@ enum class system_error : int {
 namespace kon::qi {
 template <>
 struct addon_register<system_error> {
-    using addon_host_type = system_error;
+    using kon_qi_host_type = system_error;
     // Specify the scan ranges.
-    static constexpr int value_ranges[][2] = {
+    static constexpr int kon_qi_value_ranges[][2] = {
         {   0,   10},
         {1000, 1010},
     };

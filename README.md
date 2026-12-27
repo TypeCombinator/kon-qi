@@ -78,7 +78,9 @@ static_assert(minfo::member_offset<2>() == 16);
 
 #### Class
 
-Unlike struct reflection, class reflection is driven by an explicit list of member variables, so it supports non-aggregate types, including classes with private members. The list only covers the class's own members, base classes are declared separately with `parent_classes`.
+Unlike struct reflection, class reflection is driven by an explicit list of member variables, so it supports non-aggregate types, including classes with private members. The list only covers the class's own members, base classes are declared separately with `kon_qi_parent_classes`.
+
+All built-in tag names carry the `kon_qi_` prefix to avoid colliding with your own aliases (`kon_qi_member_variables`, `kon_qi_parent_classes`, `kon_qi_host_type`, `kon_qi_count_range`, `kon_qi_value_ranges`). The same tag names are used everywhere, whether placed directly on the class body or inside an `addon_register` container.
 
 ```c++
 #include <kon/qi/class.hpp>
@@ -90,14 +92,14 @@ struct animal {
     double weight{12.5};
 
    public:
-    using member_variables = kon::qi::value_pack<&animal::legs, &animal::weight>;
+    using kon_qi_member_variables = kon::qi::value_pack<&animal::legs, &animal::weight>;
 };
 
 struct dog : animal {
     double weight{20.5};
 
-    using member_variables = kon::qi::value_pack<&dog::weight>;
-    using parent_classes = kon::qi::type_pack<animal>;
+    using kon_qi_member_variables = kon::qi::value_pack<&dog::weight>;
+    using kon_qi_parent_classes = kon::qi::type_pack<animal>;
 };
 
 using animal_minfo = kon::qi::reflect_c<animal>;
@@ -154,9 +156,9 @@ enum class system_error : int {
 namespace kon::qi {
 template <>
 struct addon_register<system_error> {
-    using addon_host_type = system_error;
+    using kon_qi_host_type = system_error;
     // Specify the scan ranges.
-    static constexpr int value_ranges[][2] = {
+    static constexpr int kon_qi_value_ranges[][2] = {
         {   0,   10},
         {1000, 1010},
     };
@@ -208,10 +210,10 @@ struct point {
     double y;
     double z;
 
-    template <typename addon_host_type = point>
+    template <typename kon_qi_host_type = point>
     struct addon_register {
         // Specify the range of the number of struct members.
-        static constexpr std::size_t count_range[2] = {0, 5};
+        static constexpr std::size_t kon_qi_count_range[2] = {0, 5};
 
         KON_QI_ADDON_M(x, 10, 'X');
         KON_QI_ADDON_M(y, 20);
@@ -245,9 +247,9 @@ The other is **inline annotation**, which require the CMake option `KON_QI_ENABL
 #include <kon/qi/struct.hpp>
 
 struct point {
-    using addon_host_type = point;
+    using kon_qi_host_type = point;
     // Specify the range of the number of struct members.
-    static constexpr std::size_t count_range[2] = {0, 5};
+    static constexpr std::size_t kon_qi_count_range[2] = {0, 5};
 
     double KON_QI_IADDON_M(x, 10, 'X');
     double KON_QI_IADDON_M(y, 20);
@@ -287,9 +289,9 @@ struct point {
 namespace kon::qi {
 template <>
 struct addon_register<point> {
-    using addon_host_type = point;
+    using kon_qi_host_type = point;
     // Specify the range of the number of struct members.
-    static constexpr std::size_t count_range[2] = {0, 5};
+    static constexpr std::size_t kon_qi_count_range[2] = {0, 5};
 
     KON_QI_ADDON_M(x, 10, 'X');
     KON_QI_ADDON_M(y, 20);
@@ -317,11 +319,11 @@ static_assert(pz_addon::size() == 0);
 
 #### Built-in annotations
 
-Some annotations are built-in. Currently, the only built-in annotations are `value_ranges` and `count_range`.
+Some annotations are built-in. Currently, the only built-in annotations are `kon_qi_value_ranges` and `kon_qi_count_range`.
 
-##### value_ranges
+##### kon_qi_value_ranges
 
-Enum reflection is implemented by scanning ranges. Most of the time, user-defined enum values fall within a very small range. Sometimes, however, enum values are spread across multiple widely separated ranges. The default scan range is `[-128, 127]`, using the `value_ranges` annotation, you can specify multiple scan ranges, which can save compile time.
+Enum reflection is implemented by scanning ranges. Most of the time, user-defined enum values fall within a very small range. Sometimes, however, enum values are spread across multiple widely separated ranges. The default scan range is `[-128, 127]`, using the `kon_qi_value_ranges` annotation, you can specify multiple scan ranges, which can save compile time.
 
 ```c++
 #include <kon/qi/enum.hpp>
@@ -336,9 +338,9 @@ enum class system_error : int {
 namespace kon::qi {
 template <>
 struct addon_register<system_error> {
-    using addon_host_type = system_error;
+    using kon_qi_host_type = system_error;
     // Specify the scan ranges.
-    static constexpr int value_ranges[][2] = {
+    static constexpr int kon_qi_value_ranges[][2] = {
         {   0,   10},
         {1000, 1010},
     };
@@ -351,9 +353,9 @@ static_assert(minfo::min() == system_error::a);
 static_assert(minfo::max() == system_error::d);
 ```
 
-##### count_range
+##### kon_qi_count_range
 
-The number of members in an aggregate type is determined by scanning. The default scan range is `[0, 127]`. As development stabilizes, the number of members in a struct does not change drastically. Although the member scan is optimized using **binary search**, I still recommend using `count_range` to specify the scan range. If you are certain that the member count will not change, for example, 5 members, you can set the scan range to `[5, 5]`. This will save some compilation time.
+The number of members in an aggregate type is determined by scanning. The default scan range is `[0, 127]`. As development stabilizes, the number of members in a struct does not change drastically. Although the member scan is optimized using **binary search**, I still recommend using `kon_qi_count_range` to specify the scan range. If you are certain that the member count will not change, for example, 5 members, you can set the scan range to `[5, 5]`. This will save some compilation time.
 
 ```c++
 struct point {
@@ -361,10 +363,10 @@ struct point {
     double y;
     double z;
 
-    template <typename addon_host_type = point>
+    template <typename kon_qi_host_type = point>
     struct addon_register {
         // Specify the range of the number of struct members.
-        static constexpr std::size_t count_range[2] = {2, 6};
+        static constexpr std::size_t kon_qi_count_range[2] = {2, 6};
     };
 };
 using minfo = kon::qi::reflect_c<point>;
@@ -374,7 +376,7 @@ static_assert(minfo::size() == 3);
 #### Notices
 
 - An instantiated `addon_register` must be constructible at compile time.
-- Whenever annotations are used, `addon_host_type` must be declared.
+- Whenever annotations are used, `kon_qi_host_type` must be declared (inside `addon_register`, or directly on the class body in inline addon mode).
 - Declared ranges are unified as closed intervals.
 
 ### Others
@@ -423,7 +425,7 @@ static_assert(kon::qi::is_function_c<decltype([](int, char) { return 0.0; })>);
 
 #### Private member access
 
-`private.hpp` injects a hidden friend that hands back pointers to non-public members. Reflection can then consume that pack, so a class can be reflected without adding `member_variables` or relaxing its access specifiers.
+`private.hpp` injects a hidden friend that hands back pointers to non-public members. Reflection can then consume that pack, so a class can be reflected without adding `kon_qi_member_variables` to the class body or relaxing its access specifiers.
 
 ```c++
 #include <kon/qi/class.hpp>
@@ -442,7 +444,7 @@ template struct private_access_push<config, &config::debug, &config::mode>;
 namespace kon::qi {
 template <>
 struct addon_register<config> {
-    using member_variables =
+    using kon_qi_member_variables =
         decltype(kon_qi_private_access_pull(private_access_key<config>{}));
 };
 } // namespace kon::qi

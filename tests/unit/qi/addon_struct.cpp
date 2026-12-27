@@ -11,8 +11,8 @@ namespace kq_addon_struct_test {
 #if defined(KON_QI_ENABLE_INLINE_ADDON)
 template <char V>
 struct foo {
-    using addon_host_type = foo;
-    static constexpr std::size_t count_range[2] = {3, 10};
+    using kon_qi_host_type = foo;
+    static constexpr std::size_t kon_qi_count_range[2] = {3, 10};
 
     int KON_QI_IADDON_M(a, 100, nullptr);
     double KON_QI_IADDON_M(b, V);
@@ -23,6 +23,7 @@ struct foo {
 };
 
 static_assert(kon::qi::has_inline_addon_c<foo<'X'>>);
+static_assert(kon::qi::has_struct_count_range_c<foo<'X'>>);
 #else
 template <char V>
 struct foo {
@@ -31,9 +32,9 @@ struct foo {
     const char c{'a'};
     short d;
 
-    template <typename addon_host_type = foo>
+    template <typename kon_qi_host_type = foo>
     struct addon_register {
-        static constexpr std::size_t count_range[2] = {3, 10};
+        static constexpr std::size_t kon_qi_count_range[2] = {3, 10};
 
         KON_QI_ADDON_M(a, 100, nullptr);
         KON_QI_ADDON_M(b, V);
@@ -86,8 +87,8 @@ struct foo_ext {
 namespace kon::qi {
 template <char V>
 struct addon_register<kq_addon_struct_test::foo_ext<V>> {
-    using addon_host_type = kq_addon_struct_test::foo_ext<V>;
-    static constexpr std::size_t count_range[2] = {3, 10};
+    using kon_qi_host_type = kq_addon_struct_test::foo_ext<V>;
+    static constexpr std::size_t kon_qi_count_range[2] = {3, 10};
 
     KON_QI_ADDON_M(a, 100, nullptr);
     KON_QI_ADDON_M(b, V);

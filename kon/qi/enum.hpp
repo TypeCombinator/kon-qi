@@ -154,7 +154,7 @@ consteval auto make_enum_information() noexcept {
     static_assert(vrn > 0);
 
     constexpr std::size_t space = enum_total_space<ValueRanges, vrn>();
-    static_assert(space > 0, "The value_ranges must be in ascending order and non-overlapping.");
+    static_assert(space > 0, "The value ranges must be in ascending order and non-overlapping.");
 
     constexpr enum_information<space, ET> enum_infos =
         make_enum_information_impl<ET, space, ValueRanges, vrn>();
@@ -164,7 +164,7 @@ consteval auto make_enum_information() noexcept {
 template <typename ET>
 struct reflect_e {
     static consteval auto addon() noexcept {
-        if constexpr (requires() { typename addon_register<ET>::addon_host_type; }) {
+        if constexpr (requires() { typename addon_register<ET>::kon_qi_host_type; }) {
             return addon_register<ET>{};
         } else {
             return addon_register<void>{};
@@ -177,8 +177,8 @@ struct reflect_e {
     using type = ET;
 
     static consteval auto enum_information_select() noexcept {
-        if constexpr (requires() { addon_type::value_ranges; }) {
-            return make_enum_information<ET, addon_type::value_ranges>();
+        if constexpr (requires() { addon_type::kon_qi_value_ranges; }) {
+            return make_enum_information<ET, addon_type::kon_qi_value_ranges>();
         } else {
             return make_enum_information<ET, default_enum_value_ranges<utype>>();
         }

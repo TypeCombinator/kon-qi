@@ -15,10 +15,11 @@ namespace kon {
 namespace qi {
 
 template <typename T>
-concept have_internal_parent_classes_c = requires() { typename T::parent_classes; };
+concept have_internal_parent_classes_c = requires() { typename T::kon_qi_parent_classes; };
 
 template <typename T>
-concept have_external_parent_classes_c = requires() { typename addon_register<T>::parent_classes; };
+concept have_external_parent_classes_c =
+    requires() { typename addon_register<T>::kon_qi_parent_classes; };
 
 namespace detail {
 
@@ -82,9 +83,9 @@ struct class_member_offsets {
 };
 
 // reflect_c reflects a class from a list of member pointers, supplied either as
-// a nested member_variables alias or through addon_register. Aggregate types
-// without member_variables are handled by a specialization declared in
-// struct.hpp, which scans their members automatically.
+// a nested kon_qi_member_variables alias or through addon_register. Aggregate
+// types without kon_qi_member_variables are handled by a specialization
+// declared in struct.hpp, which scans their members automatically.
 template <typename T>
 struct reflect_c;
 
@@ -95,9 +96,9 @@ struct reflect_c<T> {
 
 #if defined(KON_QI_ENABLE_INLINE_ADDON)
     static consteval auto addon() noexcept {
-        if constexpr (requires() { typename T::addon_host_type; }) {
+        if constexpr (requires() { typename T::kon_qi_host_type; }) {
             return std::type_identity<T>{};
-        } else if constexpr (requires() { typename addon_register<T>::addon_host_type; }) {
+        } else if constexpr (requires() { typename addon_register<T>::kon_qi_host_type; }) {
             return std::type_identity<addon_register<T>>{};
         } else {
             return std::type_identity<addon_register<void>>{};
@@ -109,7 +110,7 @@ struct reflect_c<T> {
     static consteval auto addon() noexcept {
         if constexpr (requires() { typename T::template addon_register<>; }) {
             return typename T::template addon_register<>{};
-        } else if constexpr (requires() { typename addon_register<T>::addon_host_type; }) {
+        } else if constexpr (requires() { typename addon_register<T>::kon_qi_host_type; }) {
             return addon_register<T>{};
         } else {
             return addon_register<void>{};
@@ -121,9 +122,9 @@ struct reflect_c<T> {
 
     static constexpr auto sm_mptrs = []() {
         if constexpr (have_internal_member_variables_c<T>) {
-            return typename T::member_variables{};
+            return typename T::kon_qi_member_variables{};
         } else {
-            return typename addon_register<T>::member_variables{};
+            return typename addon_register<T>::kon_qi_member_variables{};
         }
     }();
 
@@ -135,19 +136,19 @@ struct reflect_c<T> {
 
     // Direct base classes of T, consumed by for_each_deeply.
     //
-    // Limitation: the internal parent_classes alias is found by ordinary name
-    // lookup, so it may be inherited from a base class. A class that forgets
-    // to declare its own alias then silently reports its grandparent list as
-    // parents, and for_each_deeply skips the intermediate class entirely.
-    // Every class in an inheritance hierarchy must declare its own
-    // parent_classes, even if it is empty. External registration through
-    // addon_register<T> is unaffected because addon_register<T> never
+    // Limitation: the internal kon_qi_parent_classes alias is found by ordinary
+    // name lookup, so it may be inherited from a base class. A class that
+    // forgets to declare its own alias then silently reports its grandparent
+    // list as parents, and for_each_deeply skips the intermediate class
+    // entirely. Every class in an inheritance hierarchy must declare its own
+    // kon_qi_parent_classes, even if it is empty. External registration
+    // through addon_register<T> is unaffected because addon_register<T> never
     // inherits from another addon_register.
     static constexpr auto sm_parents = []() {
         if constexpr (have_internal_parent_classes_c<T>) {
-            return typename T::parent_classes{};
+            return typename T::kon_qi_parent_classes{};
         } else if constexpr (have_external_parent_classes_c<T>) {
-            return typename addon_register<T>::parent_classes{};
+            return typename addon_register<T>::kon_qi_parent_classes{};
         } else {
             return type_pack<>{};
         }
@@ -229,8 +230,8 @@ struct reflect_c<T> {
     }
 
     // Visits T's own members, then recurses into every direct base class in
-    // parent_classes. A non-virtual diamond works, each path reaches its own
-    // base sub-object. A virtual diamond does not, the shared virtual base
+    // kon_qi_parent_classes. A non-virtual diamond works, each path reaches its
+    // own base sub-object. A virtual diamond does not, the shared virtual base
     // would be visited once per path even though it has a single sub-object.
     static constexpr void for_each_deeply(auto &&obj, auto &&fun) {
         for_each(KON_QI_FFWD1(obj), KON_QI_FFWD1(fun));

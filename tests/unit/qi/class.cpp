@@ -23,7 +23,7 @@ struct foo {
     char c;
 
    public:
-    using member_variables = kon::qi::value_pack<
+    using kon_qi_member_variables = kon::qi::value_pack<
         &foo::a,
         &foo::b,
         &foo::c
@@ -42,12 +42,12 @@ struct bar : public foo {
         , b{p_b} {
     }
 
-    using member_variables = kon::qi::value_pack<
+    using kon_qi_member_variables = kon::qi::value_pack<
         &bar::a,
         &bar::b
         //
         >;
-    using parent_classes = kon::qi::type_pack<foo>;
+    using kon_qi_parent_classes = kon::qi::type_pack<foo>;
 };
 
 using foo_minfo = kon::qi::reflect_c<foo>;
@@ -87,7 +87,7 @@ namespace {
 
 struct external_child : public foo {
     int d;
-    using member_variables = kon::qi::value_pack<&external_child::d>;
+    using kon_qi_member_variables = kon::qi::value_pack<&external_child::d>;
 };
 
 } // namespace
@@ -95,7 +95,7 @@ struct external_child : public foo {
 namespace kon::qi {
 template <>
 struct addon_register<external_child> {
-    using parent_classes = type_pack<foo>;
+    using kon_qi_parent_classes = type_pack<foo>;
 };
 } // namespace kon::qi
 
@@ -185,24 +185,24 @@ namespace {
 
 struct base {
     int x;
-    using member_variables = kon::qi::value_pack<&base::x>;
+    using kon_qi_member_variables = kon::qi::value_pack<&base::x>;
 };
 
 struct left : base {
-    using member_variables = kon::qi::value_pack<>;
-    using parent_classes = kon::qi::type_pack<base>;
+    using kon_qi_member_variables = kon::qi::value_pack<>;
+    using kon_qi_parent_classes = kon::qi::type_pack<base>;
 };
 
 struct right : base {
-    using member_variables = kon::qi::value_pack<>;
-    using parent_classes = kon::qi::type_pack<base>;
+    using kon_qi_member_variables = kon::qi::value_pack<>;
+    using kon_qi_parent_classes = kon::qi::type_pack<base>;
 };
 
 struct diamond
     : left
     , right {
-    using member_variables = kon::qi::value_pack<>;
-    using parent_classes = kon::qi::type_pack<left, right>;
+    using kon_qi_member_variables = kon::qi::value_pack<>;
+    using kon_qi_parent_classes = kon::qi::type_pack<left, right>;
 };
 
 } // namespace
@@ -233,16 +233,16 @@ TEST_CASE("class for_each_deeply with diamond inheritance", "[class]") {
 }
 
 namespace {
-// An aggregate still uses the member-pointer path as soon as member_variables
+// An aggregate still uses the member-pointer path as soon as kon_qi_member_variables
 // is declared, so only the listed members are reflected (size() == 1) instead
 // of the two members an automatic scan would find.
 struct aggregate_with_members {
     int a;
     double b;
-    using member_variables = kon::qi::value_pack<&aggregate_with_members::a>;
+    using kon_qi_member_variables = kon::qi::value_pack<&aggregate_with_members::a>;
 };
 
-// A non-aggregate without member_variables has no reflect_c specialization.
+// A non-aggregate without kon_qi_member_variables has no reflect_c specialization.
 struct non_aggregate_no_members {
     non_aggregate_no_members() = default;
     int a;

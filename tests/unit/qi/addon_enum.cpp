@@ -25,8 +25,8 @@ enum class foo_sparse : int {
 namespace kon::qi {
 template <>
 struct addon_register<kq_addon_enum_test::foo> {
-    using addon_host_type = kq_addon_enum_test::foo;
-    static constexpr int value_ranges[][2] = {
+    using kon_qi_host_type = kq_addon_enum_test::foo;
+    static constexpr int kon_qi_value_ranges[][2] = {
         {0, 10},
     };
     KON_QI_ADDON_E(a, 100, nullptr);
@@ -38,8 +38,8 @@ struct addon_register<kq_addon_enum_test::foo> {
 
 template <>
 struct addon_register<kq_addon_enum_test::foo_sparse> {
-    using addon_host_type = kq_addon_enum_test::foo_sparse;
-    static constexpr int value_ranges[][2] = {
+    using kon_qi_host_type = kq_addon_enum_test::foo_sparse;
+    static constexpr int kon_qi_value_ranges[][2] = {
         {   0,   10},
         {1000, 1010},
     };
@@ -116,12 +116,12 @@ enum class foo_bit : int {
 namespace kon::qi {
 template <>
 struct addon_register<kq_addon_sparse_enum_test::foo_bit> {
-    using addon_host_type = kq_addon_sparse_enum_test::foo_bit;
-    static constexpr int value_ranges[][2] = {
-        KON_QI_ENUM_POINT_RANGE(addon_host_type::a),
-        KON_QI_ENUM_POINT_RANGE(addon_host_type::b),
-        KON_QI_ENUM_POINT_RANGE(addon_host_type::c),
-        KON_QI_ENUM_POINT_RANGE(addon_host_type::d),
+    using kon_qi_host_type = kq_addon_sparse_enum_test::foo_bit;
+    static constexpr int kon_qi_value_ranges[][2] = {
+        KON_QI_ENUM_POINT_RANGE(kon_qi_host_type::a),
+        KON_QI_ENUM_POINT_RANGE(kon_qi_host_type::b),
+        KON_QI_ENUM_POINT_RANGE(kon_qi_host_type::c),
+        KON_QI_ENUM_POINT_RANGE(kon_qi_host_type::d),
     };
 };
 } // namespace kon::qi
