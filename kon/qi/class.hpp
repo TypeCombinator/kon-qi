@@ -156,7 +156,7 @@ struct reflect_c<T> {
 
     // Member names.
     static constexpr class_member_names<sm_size> sm_mnames = sm_mptrs.visit([]<auto... Ms>() {
-        return class_member_names<sm_size>{member_name<Ms>()..., ""};
+        return class_member_names<sm_size>{member_name<Ms>()..., {}};
     });
 
     // Member offsets.

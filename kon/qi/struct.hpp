@@ -81,14 +81,6 @@ struct member_guider {
     static constexpr std::size_t rgarbage = fname.size() - (offset + 1);
 };
 
-template <auto M>
-consteval std::string_view member_name() noexcept {
-    std::string_view name = signature_of_nttp<M>();
-    std::size_t offset = name.rfind(member_guider::prefix);
-    offset += member_guider::prefix.size();
-    return {name.data() + offset, name.size() - (offset + member_guider::rgarbage)};
-}
-
 template <typename T>
 constexpr decltype(auto) mvisit(size_constant<0>, T&& obj, auto&& fun) noexcept {
     return fun();
@@ -116,6 +108,12 @@ struct struct_member_names {
 template <std::size_t N>
 struct struct_member_offsets {
     std::size_t m_data[N + 1];
+};
+
+struct member_name_info {
+    std::string_view m_m0name;
+    std::size_t m_offset;
+    std::size_t m_garbage;
 };
 
 template <std::size_t N, typename T>
@@ -222,11 +220,32 @@ struct reflect_c<T> {
         CODECL<T>,
         [](auto&&... args) -> struct_member_addresses<sm_size> { return {&args..., nullptr}; });
 
+    static constexpr member_name_info sm_mname_info = []() -> member_name_info {
+        if constexpr (sm_size > 0) {
+            std::string_view name = signature_of_nttp<sm_maddrs.m_data[0]>();
+            std::size_t offset =
+                name.rfind(detail::member_guider::prefix) + detail::member_guider::prefix.size();
+            std::size_t garbage = offset + detail::member_guider::rgarbage;
+            return {
+                {name.data() + offset, name.size() - garbage},
+                offset, garbage
+            };
+        } else {
+            return {};
+        }
+    }();
+
+    template <std::size_t I>
+    static consteval std::string_view mname1() noexcept {
+        std::string_view n = signature_of_nttp<sm_maddrs.m_data[I]>();
+        return {n.data() + sm_mname_info.m_offset, n.size() - sm_mname_info.m_garbage};
+    }
+
     // Member names.
     static constexpr struct_member_names<sm_size> sm_mnames =
         []<std::size_t... Is>(index_sequence<Is...>) {
-            return struct_member_names<sm_size>{detail::member_name<sm_maddrs.m_data[Is]>()..., ""};
-        }(make_index_sequence<sm_size>{});
+            return struct_member_names<sm_size>{sm_mname_info.m_m0name, mname1<Is + 1>()...};
+        }(make_index_sequence<sm_size - (sm_size != 0)>{});
 
     // Member offsets.
     static constexpr struct_member_offsets<sm_size> sm_moffsets =
