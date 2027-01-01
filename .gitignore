@@ -1,4 +1,6 @@
 /build
+/tests/bench/enum
+/tests/bench/struct
 __pycache__
 # pixi environments
 .pixi/*

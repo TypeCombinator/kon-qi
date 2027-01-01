@@ -7,7 +7,7 @@
 
 # `kon::qi`: A Last Generation Static Reflection Library for C++
 
-`kon::qi` is a header-only static reflection library for C++20 with **annotation** support. This isn’t next-gen, nor next-next-gen, it’s last-gen.
+`kon::qi` is a **fast** header-only static reflection library for C++20 with **annotation** support. This isn’t next-gen, nor next-next-gen, it’s last-gen.
 
 ## Features
 
@@ -15,6 +15,7 @@
 - **Enum reflection with multi-range scanning**: Declare any number of disjoint value ranges to scan, so sparse enums cost almost no extra compile time.
 - **Hybrid mode**: Supports not only aggregate type reflection, but also non-aggregate types, providing a unified metadata access interface.
 - **Optimized aggregate member count scanning**: Use _binary search_ for scanning, and support scanning within a specified range.
+- **Compile-time friendly**: Delivers fast compilation with low overhead, see [compile-time benchmarks](docs/compile_time_benchmark.md).
 - **Near-zero dependencies**: Only depends on the standard library's `<string_view>`, no `<array>`, no `<tuple>`!
 - **Support multiple compilers**: Tested on GCC, Clang, MSVC, and Clang-CL.
 - **Function reflection**: Extract the function name, return type, argument pack, and cv/ref/noexcept qualifiers from any function type.

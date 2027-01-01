@@ -12,6 +12,8 @@ build = { cmd = "python scripts/build.py build" }
 test = { cmd = "python scripts/build.py test" }
 clean = { cmd = "python scripts/build.py clean" }
 remove = { cmd = "python scripts/build.py remove" }
+bench-enum = { cmd = "python tests/bench/bench.py enum" }
+bench-struct = { cmd = "python tests/bench/bench.py struct" }
 
 [feature.format.tasks]
 format = { cmd = "python scripts/format.py" }
@@ -29,6 +31,7 @@ reuse = ">=6.3.0,<7"
 
 [dependencies]
 python = "==3.15.1"
+hyperfine = ">=2.0.0,<3"
 
 [environments]
 format = ["format"]
