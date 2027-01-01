@@ -16,16 +16,16 @@
     #if defined(_MSC_VER) && not defined(__clang__)
         #define KON_QI_IADDON_MI(_m_, _init_, ...)                                                 \
             _m_ KON_QI_UNPAREN _init_;                                                             \
-            template <typename AHT>                                                                \
-            static kon::qi::value_pack<__VA_ARGS__> of_impl(                                       \
+            template <typename KQ_AHT>                                                             \
+            static kon::qi::value_pack<__VA_ARGS__> kq_of_impl(                                    \
                 kon::qi::addon_tag<static_cast<const void *>(                                      \
-                    kon::qi::value_identity<&(CODECL<AHT>._m_)>::value)>)
+                    kon::qi::value_identity<&(CODECL<KQ_AHT>._m_)>::value)>)
     #else
         #define KON_QI_IADDON_MI(_m_, _init_, ...)                                                 \
             _m_ KON_QI_UNPAREN _init_;                                                             \
-            template <typename AHT>                                                                \
-            static kon::qi::value_pack<__VA_ARGS__> of_impl(                                       \
-                kon::qi::addon_tag<static_cast<const void *>(&(CODECL<AHT>._m_))>)
+            template <typename KQ_AHT>                                                             \
+            static kon::qi::value_pack<__VA_ARGS__> kq_of_impl(                                    \
+                kon::qi::addon_tag<static_cast<const void *>(&(CODECL<KQ_AHT>._m_))>)
     #endif
 
     // Like KON_QI_IADDON_MI, but without a default member initializer.
@@ -36,42 +36,42 @@
     // KON_QI_UNPAREN. Use KON_QI_IADDON_CM to declare a member without one.
     #define KON_QI_IADDON_CMI(_m_, _init_, ...)                                                    \
         _m_ KON_QI_UNPAREN _init_;                                                                 \
-        static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<&kq_host_type::_m_>);
+        static kon::qi::value_pack<__VA_ARGS__> kq_of_impl(kon::qi::addon_tag<&kq_host_type::_m_>);
 
     #define KON_QI_IADDON_CM(_m_, ...) KON_QI_IADDON_CMI(_m_, (), __VA_ARGS__)
 
     #define KON_QI_IADDON_INIT()                                                                   \
-        template <typename AHT>                                                                    \
-        static kon::qi::value_pack<> of_impl(auto);                                                \
+        template <typename KQ_AHT>                                                                 \
+        static kon::qi::value_pack<> kq_of_impl(auto);                                             \
         template <typename AddonTag>                                                               \
-        using of = decltype(of_impl<kq_host_type>(AddonTag{}))
+        using of = decltype(kq_of_impl<kq_host_type>(AddonTag{}))
 #endif
 
 // For struct member.
 #if defined(_MSC_VER) && not defined(__clang__)
     #define KON_QI_ADDON_M(_m_, ...)                                                               \
         static constexpr auto __mptr_##_m_ = &CODECL<kq_host_type>._m_;                            \
-        static kon::qi::value_pack<__VA_ARGS__> of_impl(                                           \
+        static kon::qi::value_pack<__VA_ARGS__> kq_of_impl(                                        \
             kon::qi::addon_tag<static_cast<const void *>(__mptr_##_m_)>)
 #else
     #define KON_QI_ADDON_M(_m_, ...)                                                               \
-        static kon::qi::value_pack<__VA_ARGS__> of_impl(                                           \
+        static kon::qi::value_pack<__VA_ARGS__> kq_of_impl(                                        \
             kon::qi::addon_tag<static_cast<const void *>(&(CODECL<kq_host_type>._m_))>)
 #endif
 
 // For class member.
 #define KON_QI_ADDON_CM(_m_, ...)                                                                  \
-    static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<&kq_host_type::_m_>)
+    static kon::qi::value_pack<__VA_ARGS__> kq_of_impl(kon::qi::addon_tag<&kq_host_type::_m_>)
 
 // For enum value.
 #define KON_QI_ADDON_E(_e_, ...)                                                                   \
-    static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<kq_host_type::_e_>)
+    static kon::qi::value_pack<__VA_ARGS__> kq_of_impl(kon::qi::addon_tag<kq_host_type::_e_>)
 
 #define KON_QI_ADDON_INIT()                                                                        \
     template <auto MAddr>                                                                          \
-    static kon::qi::value_pack<> of_impl(kon::qi::addon_tag<MAddr>);                               \
+    static kon::qi::value_pack<> kq_of_impl(kon::qi::addon_tag<MAddr>);                            \
     template <typename AddonTag>                                                                   \
-    using of = decltype(of_impl(AddonTag{}))
+    using of = decltype(kq_of_impl(AddonTag{}))
 
 
 #define KON_QI_ENUM_POINT(_ev_)       static_cast<__underlying_type(kq_host_type)>(_ev_)
