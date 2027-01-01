@@ -9,9 +9,9 @@
 
 #if defined(KON_QI_ENABLE_INLINE_ADDON)
 struct point {
-    using kon_qi_host_type = point;
+    using kq_host_type = point;
     // Specify the range of the number of struct members.
-    static constexpr std::size_t kon_qi_count_range[2] = {0, 5};
+    static constexpr std::size_t kq_count_range[2] = {0, 5};
 
     double KON_QI_IADDON_M(x, 10, 'X');
     double KON_QI_IADDON_M(y, 20);
@@ -28,10 +28,10 @@ struct point {
     double y;
     double z;
 
-    template <typename kon_qi_host_type = point>
+    template <typename kq_host_type = point>
     struct addon_register {
         // Specify the range of the number of struct members.
-        static constexpr std::size_t kon_qi_count_range[2] = {0, 5};
+        static constexpr std::size_t kq_count_range[2] = {0, 5};
 
         KON_QI_ADDON_M(x, 10, 'X');
         KON_QI_ADDON_M(y, 20);

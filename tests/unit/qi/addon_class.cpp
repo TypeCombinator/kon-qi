@@ -11,7 +11,7 @@
 namespace {
 template <char V>
 struct foo {
-    using kon_qi_host_type = foo;
+    using kq_host_type = foo;
 
     foo(int p_a, double p_b, char p_c, short p_d) noexcept
         : a{p_a}
@@ -28,7 +28,7 @@ struct foo {
     short d{};
    public:
     KON_QI_ADDON_INIT();
-    using kon_qi_member_variables = kon::qi::value_pack<
+    using kq_member_variables = kon::qi::value_pack<
         &foo::a,
         &foo::b,
         &foo::c,
@@ -58,7 +58,7 @@ struct foo {
 
     short d{};
    public:
-    using kon_qi_member_variables = kon::qi::value_pack<
+    using kq_member_variables = kon::qi::value_pack<
         &foo::a,
         &foo::b,
         &foo::c,
@@ -66,7 +66,7 @@ struct foo {
         //
         >;
 
-    template <typename kon_qi_host_type = foo>
+    template <typename kq_host_type = foo>
     struct addon_register {
         KON_QI_ADDON_CM(a, 100, nullptr);
         KON_QI_ADDON_CM(b, V);
@@ -125,7 +125,7 @@ struct foo_ext {
    public:
     friend struct kon::qi::addon_register<foo_ext>;
 
-    using kon_qi_member_variables = kon::qi::value_pack<
+    using kq_member_variables = kon::qi::value_pack<
         &foo_ext::a,
         &foo_ext::b,
         &foo_ext::c,
@@ -138,7 +138,7 @@ struct foo_ext {
 namespace kon::qi {
 template <char V>
 struct addon_register<foo_ext<V>> {
-    using kon_qi_host_type = foo_ext<V>;
+    using kq_host_type = foo_ext<V>;
 
     KON_QI_ADDON_CM(a, 100, nullptr);
     KON_QI_ADDON_CM(b, V);

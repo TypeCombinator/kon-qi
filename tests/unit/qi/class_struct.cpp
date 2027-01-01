@@ -17,7 +17,7 @@ struct base_point {
     int y;
 };
 
-// Derived class with manually registered members. kon_qi_parent_classes points at the
+// Derived class with manually registered members. kq_parent_classes points at the
 // aggregate base, so for_each_deeply switches from the member-pointer path to
 // the automatic scanning path when it reaches base_point.
 class derived_thing : public base_point {
@@ -29,8 +29,8 @@ class derived_thing : public base_point {
         , z{p_z} {
     }
 
-    using kon_qi_member_variables = kon::qi::value_pack<&derived_thing::z>;
-    using kon_qi_parent_classes = kon::qi::type_pack<base_point>;
+    using kq_member_variables = kon::qi::value_pack<&derived_thing::z>;
+    using kq_parent_classes = kon::qi::type_pack<base_point>;
 };
 
 // Third level: manual -> manual -> automatic.
@@ -43,21 +43,21 @@ class more_derived : public derived_thing {
         , w{p_w} {
     }
 
-    using kon_qi_member_variables = kon::qi::value_pack<&more_derived::w>;
-    using kon_qi_parent_classes = kon::qi::type_pack<derived_thing>;
+    using kq_member_variables = kon::qi::value_pack<&more_derived::w>;
+    using kq_parent_classes = kon::qi::type_pack<derived_thing>;
 };
 
 using base_minfo = kon::qi::reflect_c<base_point>;
 using derived_minfo = kon::qi::reflect_c<derived_thing>;
 using more_minfo = kon::qi::reflect_c<more_derived>;
 
-// base_point has no kon_qi_member_variables, so the aggregate specialization scans it.
+// base_point has no kq_member_variables, so the aggregate specialization scans it.
 static_assert(base_minfo::size() == 2);
 static_assert(base_minfo::member_name<0>() == std::string_view{"x"});
 static_assert(base_minfo::member_name<1>() == std::string_view{"y"});
 static_assert(std::is_same_v<base_minfo::member_type<0>, int>);
 
-// derived_thing declares kon_qi_member_variables, so the member-pointer path is used.
+// derived_thing declares kq_member_variables, so the member-pointer path is used.
 static_assert(derived_minfo::size() == 1);
 static_assert(derived_minfo::member_name<0>() == std::string_view{"z"});
 static_assert(std::is_same_v<derived_minfo::member_type<0>, int>);

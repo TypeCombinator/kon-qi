@@ -164,7 +164,7 @@ consteval auto make_enum_information() noexcept {
 template <typename ET>
 struct reflect_e {
     static consteval auto addon() noexcept {
-        if constexpr (requires() { typename addon_register<ET>::kon_qi_host_type; }) {
+        if constexpr (requires() { typename addon_register<ET>::kq_host_type; }) {
             return addon_register<ET>{};
         } else {
             return addon_register<void>{};
@@ -177,8 +177,8 @@ struct reflect_e {
     using type = ET;
 
     static consteval auto enum_information_select() noexcept {
-        if constexpr (requires() { addon_type::kon_qi_value_ranges; }) {
-            return make_enum_information<ET, addon_type::kon_qi_value_ranges>();
+        if constexpr (requires() { addon_type::kq_value_ranges; }) {
+            return make_enum_information<ET, addon_type::kq_value_ranges>();
         } else {
             return make_enum_information<ET, default_enum_value_ranges<utype>>();
         }

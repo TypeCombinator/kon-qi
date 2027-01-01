@@ -173,9 +173,9 @@ struct reflect_c<T> {
 
 #if defined(KON_QI_ENABLE_INLINE_ADDON)
     static consteval auto addon() noexcept {
-        if constexpr (requires() { typename T::kon_qi_host_type; }) {
+        if constexpr (requires() { typename T::kq_host_type; }) {
             return std::type_identity<T>{};
-        } else if constexpr (requires() { typename addon_register<T>::kon_qi_host_type; }) {
+        } else if constexpr (requires() { typename addon_register<T>::kq_host_type; }) {
             return std::type_identity<addon_register<T>>{};
         } else {
             return std::type_identity<addon_register<void>>{};
@@ -187,7 +187,7 @@ struct reflect_c<T> {
     static consteval auto addon() noexcept {
         if constexpr (requires() { typename T::template addon_register<>; }) {
             return typename T::template addon_register<>{};
-        } else if constexpr (requires() { typename addon_register<T>::kon_qi_host_type; }) {
+        } else if constexpr (requires() { typename addon_register<T>::kq_host_type; }) {
             return addon_register<T>{};
         } else {
             return addon_register<void>{};
@@ -199,11 +199,11 @@ struct reflect_c<T> {
 
     static consteval std::size_t member_count_select() noexcept {
         if constexpr (has_struct_count_range_c<addon_type>) {
-            using cr_type = std::remove_reference_t<decltype(addon_type::kon_qi_count_range)>;
+            using cr_type = std::remove_reference_t<decltype(addon_type::kq_count_range)>;
             static_assert(std::rank_v<cr_type> == 1);
             static_assert(std::extent_v<cr_type, 0> == 2);
-            constexpr std::size_t cr_min = addon_type::kon_qi_count_range[0];
-            constexpr std::size_t cr_max = addon_type::kon_qi_count_range[1];
+            constexpr std::size_t cr_min = addon_type::kq_count_range[0];
+            constexpr std::size_t cr_max = addon_type::kq_count_range[1];
             static_assert(cr_min <= cr_max);
             return member_count<T, cr_min, cr_max + 1>();
         } else {

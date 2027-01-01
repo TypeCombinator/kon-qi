@@ -36,7 +36,7 @@
     // KON_QI_UNPAREN. Use KON_QI_IADDON_CM to declare a member without one.
     #define KON_QI_IADDON_CMI(_m_, _init_, ...)                                                    \
         _m_ KON_QI_UNPAREN _init_;                                                                 \
-        static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<&kon_qi_host_type::_m_>);
+        static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<&kq_host_type::_m_>);
 
     #define KON_QI_IADDON_CM(_m_, ...) KON_QI_IADDON_CMI(_m_, (), __VA_ARGS__)
 
@@ -44,28 +44,28 @@
         template <typename AHT>                                                                    \
         static kon::qi::value_pack<> of_impl(auto);                                                \
         template <typename AddonTag>                                                               \
-        using of = decltype(of_impl<kon_qi_host_type>(AddonTag{}))
+        using of = decltype(of_impl<kq_host_type>(AddonTag{}))
 #endif
 
 // For struct member.
 #if defined(_MSC_VER) && not defined(__clang__)
     #define KON_QI_ADDON_M(_m_, ...)                                                               \
-        static constexpr auto __mptr_##_m_ = &CODECL<kon_qi_host_type>._m_;                        \
+        static constexpr auto __mptr_##_m_ = &CODECL<kq_host_type>._m_;                            \
         static kon::qi::value_pack<__VA_ARGS__> of_impl(                                           \
             kon::qi::addon_tag<static_cast<const void *>(__mptr_##_m_)>)
 #else
     #define KON_QI_ADDON_M(_m_, ...)                                                               \
         static kon::qi::value_pack<__VA_ARGS__> of_impl(                                           \
-            kon::qi::addon_tag<static_cast<const void *>(&(CODECL<kon_qi_host_type>._m_))>)
+            kon::qi::addon_tag<static_cast<const void *>(&(CODECL<kq_host_type>._m_))>)
 #endif
 
 // For class member.
 #define KON_QI_ADDON_CM(_m_, ...)                                                                  \
-    static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<&kon_qi_host_type::_m_>)
+    static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<&kq_host_type::_m_>)
 
 // For enum value.
 #define KON_QI_ADDON_E(_e_, ...)                                                                   \
-    static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<kon_qi_host_type::_e_>)
+    static kon::qi::value_pack<__VA_ARGS__> of_impl(kon::qi::addon_tag<kq_host_type::_e_>)
 
 #define KON_QI_ADDON_INIT()                                                                        \
     template <auto MAddr>                                                                          \
@@ -74,7 +74,7 @@
     using of = decltype(of_impl(AddonTag{}))
 
 
-#define KON_QI_ENUM_POINT(_ev_)       static_cast<__underlying_type(kon_qi_host_type)>(_ev_)
+#define KON_QI_ENUM_POINT(_ev_)       static_cast<__underlying_type(kq_host_type)>(_ev_)
 
 #define KON_QI_ENUM_POINT_RANGE(_ev_) {KON_QI_ENUM_POINT(_ev_), KON_QI_ENUM_POINT(_ev_)}
 
@@ -97,26 +97,26 @@ struct addon_register {
 };
 
 template <typename T>
-concept has_inline_addon_c = requires() { typename T::kon_qi_host_type; };
+concept has_inline_addon_c = requires() { typename T::kq_host_type; };
 
 template <typename T>
 concept has_internal_addon_c = requires() { typename T::template addon_register<>; };
 
 template <typename T>
-concept has_external_addon_c = requires() { typename addon_register<T>::kon_qi_host_type; };
+concept has_external_addon_c = requires() { typename addon_register<T>::kq_host_type; };
 
 template <typename T>
-concept have_internal_member_variables_c = requires() { typename T::kon_qi_member_variables; };
+concept have_internal_member_variables_c = requires() { typename T::kq_member_variables; };
 
 template <typename T>
 concept have_external_member_variables_c =
-    requires() { typename addon_register<T>::kon_qi_member_variables; };
+    requires() { typename addon_register<T>::kq_member_variables; };
 
 template <typename Addon>
-concept have_enum_value_ranges_c = requires() { Addon::kon_qi_value_ranges; };
+concept have_enum_value_ranges_c = requires() { Addon::kq_value_ranges; };
 
 template <typename Addon>
-concept has_struct_count_range_c = requires() { Addon::kon_qi_count_range; };
+concept has_struct_count_range_c = requires() { Addon::kq_count_range; };
 } // namespace qi
 } // namespace kon
 

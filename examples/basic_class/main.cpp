@@ -19,9 +19,9 @@ struct animal {
     double weight;
 
    public:
-    // kon_qi_member_variables lists the members of this class only, and may name
+    // kq_member_variables lists the members of this class only, and may name
     // private members.
-    using kon_qi_member_variables = kon::qi::value_pack<&animal::legs, &animal::weight>;
+    using kq_member_variables = kon::qi::value_pack<&animal::legs, &animal::weight>;
 };
 
 struct dog : animal {
@@ -35,12 +35,12 @@ struct dog : animal {
     double weight;
 
    public:
-    using kon_qi_member_variables = kon::qi::value_pack<&dog::weight>;
+    using kq_member_variables = kon::qi::value_pack<&dog::weight>;
 
     // Direct base classes, consumed by for_each_deeply. Every class in an
-    // inheritance hierarchy must declare its own kon_qi_parent_classes, even if it is
+    // inheritance hierarchy must declare its own kq_parent_classes, even if it is
     // empty; otherwise the alias is inherited from a base class.
-    using kon_qi_parent_classes = kon::qi::type_pack<animal>;
+    using kq_parent_classes = kon::qi::type_pack<animal>;
 };
 
 using animal_minfo = kon::qi::reflect_c<animal>;
@@ -68,7 +68,7 @@ static_assert(std::is_same_v<animal_minfo::member_type<0>, int>);
 static_assert(std::is_same_v<animal_minfo::member_type<1>, double>);
 static_assert(std::is_same_v<dog_minfo::member_type<0>, double>);
 
-// kon_qi_parent_classes: declared for dog, empty for animal.
+// kq_parent_classes: declared for dog, empty for animal.
 static_assert(
     std::is_same_v<std::remove_const_t<decltype(dog_minfo::sm_parents)>, kon::qi::type_pack<animal>>);
 static_assert(
@@ -95,7 +95,7 @@ consteval int own_member_count() {
 
 static_assert(own_member_count() == 1);
 
-// for_each_deeply also visits the members of every class in kon_qi_parent_classes,
+// for_each_deeply also visits the members of every class in kq_parent_classes,
 // recursively. T tells the shadowing dog::weight and animal::weight apart.
 consteval bool deep_visit() {
     dog d{4, 12.5, 20.5};
