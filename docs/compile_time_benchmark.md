@@ -164,7 +164,7 @@ static_assert(enumerators_0.size() == 4);
 static_assert(name_0<0>() == std::string_view{"vvvvv0"});
 ```
 
-Note: the list must be materialized with `std::define_static_array`. A plain namespace-scope `constexpr auto enumerators = std::meta::enumerators_of(info);` does not compile on GCC 16.2 because a `constexpr` object must itself be a constant expression, which cannot refer to heap memory allocated with `operator new` during constant evaluation. Calling `enumerators_of` inside a `consteval` function works because the `std::vector` lives only for the duration of that constant evaluation.
+Note: the list must be materialized with `std::define_static_array`. A plain `constexpr auto enumerators = std::meta::enumerators_of(info);` does not compile because a `constexpr` object must itself be a constant expression, which cannot refer to heap memory allocated with `operator new` during constant evaluation. Calling `enumerators_of` inside a `consteval` function works because the `std::vector` lives only for the duration of that constant evaluation.
 
 Both tests use GCC 16.2.0 with `-std=c++26 -freflection -fsyntax-only` and pixi's `hyperfine --warmup 2 --runs 10` (separate from the `g++` tool used in Section 2). Times are medians in milliseconds and memory is peak resident size in MiB. `Δ` is the relative change from `original` to `stored`.
 
@@ -195,6 +195,7 @@ Both tests use GCC 16.2.0 with `-std=c++26 -freflection -fsyntax-only` and pixi'
 - **Small enums**: `stored` pays a fixed `define_static_array` cost and is slower in all 4 to 16 enumerator cases here (+1.5% to +14.8%), and also at 32 enumerators with one type (+8.6%).
 - **Large enums**: precomputing the list wins from 32 to 64 enumerators upward, reaching **1.48×** speedup at 128 enumerators for one type and **2.88×** for four types. Peak memory at 4 types × 128 enumerators drops from **261.2 MiB to 98.8 MiB** (about **62%**).
 - **Effect on Section 2**: the C++26 backends in Section 2 use the `stored` (`std::define_static_array`) form, so their times grow gently with `N`. For example, with one enum type (`M = 1`), `C++26` only increases from 465.80 ms at `4×1` to 472.30 ms at `32×1`.
+- **In practice**: the small-enum penalty is only about 7–66 ms of fixed overhead, while large enums gain up to **2.88×** in time and about **62%** in peak memory. So just precompute the lists with `std::define_static_array` (`stored`) everywhere.
 
 ## 4. Summary
 
